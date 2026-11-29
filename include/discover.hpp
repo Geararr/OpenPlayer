@@ -11,7 +11,7 @@ namespace Discover {
         ConfigManager* configManager_ = nullptr;
         EventManager* eventManager_ = nullptr;
 
-        std::string clientId;
+        std::string userApiKey;
         std::string userApiUrl;
 
         std::mutex mtx;
@@ -21,17 +21,20 @@ namespace Discover {
 
         std::string lastSearch;
 
-        std::vector<JamendoTrack> getTracks(const json& trackData);
+        static constexpr size_t TRACK_RETURN_LIMIT = 25;
+
+        ResponseData getTracks(const json& trackData, int queryOffset);
         std::vector<std::string> getSuggestions(const json& suggestedTracks);
 
     public:
         void setManagers(ConfigManager* configManager, EventManager* eventManager);
         void createUserApiUrl();
-        bool testPing();
         void addTask(Event event); // add event safely
         Event getTask();
 
-        bool executeTask(const cpr::Url& requestUrl);
+        static constexpr size_t getTrackReturnLimit() { return TRACK_RETURN_LIMIT; }
+
+        bool executeTask(const cpr::Url& requestUrl, bool isSuggestion, int queryOffset);
 
         void discoverThreadUpdate(const std::atomic<bool>* programEnd); // runs any tasks and send data back to caller
         void END();

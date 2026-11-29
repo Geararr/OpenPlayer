@@ -9,12 +9,14 @@
 #include "EVENTS.h"
 
 struct Event {
-    std::variant<int,
-        float,
+    std::variant<
+        SearchData,
+        AudioTrack,
+        ResponseData,
+        std::vector<std::string>,
         std::string,
-        JamendoTrack,
-        std::vector<JamendoTrack>,
-        std::vector<std::string>
+        float,
+        int
     > eventData;
 
     int eventTarget;

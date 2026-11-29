@@ -16,14 +16,18 @@ class UiManager {
         slint::Timer progressCheckTimer;
 
         ConfigManager* configManager;
+        Discover::DiscoverManager* discoverManager;
 
-        std::string lastSearched;
+        int page = 0; // start with first for discover
 
     public:
         void applyTheme();
 
         UiManager(SoundManager* soundManager, ConfigManager* configManager, Discover::DiscoverManager* discoverManager); // setup ui
         slint::ComponentWeakHandle<OpenPlayerUI> getWeakHandle();
+
+        void search(const slint::ComponentWeakHandle<OpenPlayerUI>& ui_weak, const slint::SharedString& text, int type, EventManager* eventManager);
+
         void setupEvents(EventManager* eventManager, SoundManager* soundManager);
         void reloadConfig();
 

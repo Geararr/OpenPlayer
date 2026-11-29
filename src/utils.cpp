@@ -342,7 +342,7 @@ Download::TempImage::TempImage(const std::string &url, const int maxDimension) {
         image_ = CreateNoiseImage("baseNoiseImg");
     }
     else {
-        cpr::Response response = cpr::Get(cpr::Url{url}, cpr::Timeout{std::chrono::seconds{3}});
+        cpr::Response response = cpr::Get(cpr::Url{url}, cpr::Timeout{std::chrono::seconds{5}});
 
         if (response.status_code != 200) {
             std::cout << "Failed to get file\n";
@@ -350,13 +350,14 @@ Download::TempImage::TempImage(const std::string &url, const int maxDimension) {
         }
         else {
             try {
-                vips::VImage image = vips::VImage::new_from_buffer(response.text.data(), response.text.size(), "")
-                    .thumbnail_image(
-                        maxDimension,
-                        vips::VImage::option()
-                            ->set("height", maxDimension)
-                            ->set("size", VIPS_SIZE_DOWN)
-                    );
+                vips::VImage image = vips::VImage::thumbnail_buffer(
+                    const_cast<char*>(response.text.data()),
+                    response.text.size(),
+                    maxDimension,
+                    vips::VImage::option()
+                        ->set("height", maxDimension)
+                        ->set("size", VIPS_SIZE_DOWN)
+                );
 
                 const slint::SharedPixelBuffer<slint::Rgba8Pixel> pixelBuffer = VImageToSlintBuffer(image);
 

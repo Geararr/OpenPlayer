@@ -5,7 +5,7 @@ export { Theme, ColorUtils, Default-Theme }
 export component OpenPlayerUI inherits Window {
     default-font-family: "0xProto Nerd Font";
 
-    in-out property <int> current-tab: 0; // 0 = config, 1 = playlist
+    in-out property <int> current-tab: 0; // 0 = config, 1 = discover, 2 = playlist
 
     in-out property <string> current-sound: "Loading..."; // CurrentImage {
     in-out property <image> current-image; // Current song image
@@ -51,10 +51,15 @@ export component OpenPlayerUI inherits Window {
     out property <string> current-text;
     in property <[string]> suggestions;
     out property <string> final-text;
-    out property <length> discover-tab-height;
 
     in property <[DiscoverSongStruct]> found-songs;
     in property <bool> is-searching;
+
+    in property <int> page;
+    in property <bool> has-next-page;
+
+    callback next-page(string);
+    callback previous-page(string);
 
     callback text-edited(string);
     callback text-submitted(string);
@@ -67,6 +72,7 @@ export component OpenPlayerUI inherits Window {
 
         // Left Interface
         LeftInterface {
+            current-tab: current-tab;
             playlists: playlists;
             is-playing: is-playing;
 
@@ -90,9 +96,6 @@ export component OpenPlayerUI inherits Window {
             total-time-text: total-time-text;
             volume <=> root.volume;
 
-            found-songs: found-songs;
-            is-searching: is-searching;
-
             config-properties: config-properties;
 
             config-changed(name, value) => {
@@ -113,9 +116,20 @@ export component OpenPlayerUI inherits Window {
             toggle-music => { root.toggle-music(); }
             song_set(index) => { root.song_set(index); }
             volume-changed(val) => { root.volume-changed(val); }
+
+
             text-edited(new-text) => { root.text-edited(new-text); }
             text-submitted(new-text) => { root.text-submitted(new-text); }
             download-song(id) => { root.download-song(id); }
+            next-page(last-search) => { root.next-page(last-search); }
+            previous-page(last-search) => { root.previous-page(last-search); }
+
+            page: page;
+            has-next-page: has-next-page;
+
+            found-songs: found-songs;
+            is-searching: is-searching;
+            suggestions: suggestions;
         }
     }
 }

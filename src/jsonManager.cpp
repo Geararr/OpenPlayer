@@ -20,7 +20,7 @@ void ConfigManager::checkConfig() {
         {"color/text-primary", "#d7d7f7"},
         {"color/button-normal", "#24292C"},
         {"text/music-directory", ""},
-        {"text/jamendo-client-id", ""}
+        {"text/audius-api-key", ""}
     };
 
     std::vector<std::string> keysToRemove;
@@ -53,7 +53,7 @@ void ConfigManager::loadConfig() {
                 {"color/text-primary", "#d7d7f7"},
                 {"color/button-normal", "#24292C"},
                 {"text/music-directory", ""},
-                {"text/jamendo-client-id", ""}
+                {"text/audius-api-key", ""}
             });
             saveConfig();
         }
@@ -72,7 +72,7 @@ void ConfigManager::loadConfig() {
             {"color/text-primary", "#d7d7f7"},
             {"color/button-normal", "#24292C"},
             {"text/music-directory", ""},
-            {"text/jamendo-client-id", ""}
+            {"text/audius-api-key", ""}
         });
         saveConfig(); // create dir and load basic data
     }
@@ -104,7 +104,7 @@ void ConfigManager::resetConfig() {
         {"color/text-primary", "#d7d7f7"},
         {"color/button-normal", "#24292C"},
         {"text/music-directory", getConfig().value("text/music-directory", "")},
-        {"text/jamendo-client-id", getConfig().value("text/jamendo-client-id", "")}
+        {"text/audius-api-key", getConfig().value("text/audius-api-key", "")}
     });
 }
 
