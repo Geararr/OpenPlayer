@@ -1,0 +1,11 @@
+{
+    recheck = false,
+    mtimes = {
+        ["xmake.lua"] = 1796440132.394
+    },
+    options = {
+        plat = "linux",
+        arch = "x86_64",
+        mode = "debug"
+    }
+}

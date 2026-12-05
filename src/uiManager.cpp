@@ -80,10 +80,9 @@ UiManager::UiManager(SoundManager* soundManager, ConfigManager* configManager, D
     ui->set_is_playing(false);
 
     reloadPlaylists(soundManager);
-
 }
 
-void UiManager::search(const slint::ComponentWeakHandle<OpenPlayerUI>& ui_weak, const slint::SharedString& text, const int type, EventManager* eventManager) {
+void UiManager::search(const slint::ComponentWeakHandle<OpenPlayerUI>& ui_weak, const slint::SharedString& text, const int type) {
     if (!text.empty()) {
 
         page = type == 0 ? 0 : (type == 1 ? page + 1 : page - 1); // search, next, previous
@@ -101,57 +100,53 @@ void UiManager::search(const slint::ComponentWeakHandle<OpenPlayerUI>& ui_weak, 
             ui->set_has_next_page(false);
         }
 
-        eventManager->fireEvent({
-            .eventData = SearchData{.search = std::string(text), .offset = page},
-            .eventTarget = WebTarget,
-            .eventId = Search
-        });
+        searchEvent_Discover.fireEvent({
+            .search = static_cast<std::string>(text),
+            .offset = page
+        }, webThreadId);
     }
 }
 
-void UiManager::setupEvents(EventManager* eventManager, SoundManager* soundManager) {
+void UiManager::setupUiEvents(SoundManager* soundManager) {
 
     auto ui_weak = slint::ComponentWeakHandle(ui);
 
-    ui->on_toggle_music([eventManager, soundManager, ui_weak]() {
+    ui->on_toggle_music([soundManager, ui_weak]() {
         if (const auto ui_strong = ui_weak.lock()) {
 
             const auto& ui = *ui_strong;
 
-            Event event{ .eventData = 0, .eventTarget = SoundTarget, .eventId = -1 };
-
             if (soundManager->getPlayingStatus()) { // playing
-                event.eventId = PauseSound;
+                toggleSoundEvent.fireEvent(PauseSound, soundThreadId);
                 ui->set_toggle_button(ICON_PLAY);
                 ui->set_is_playing(false);
             }
             else { // paused
-                event.eventId = PlaySound_OP;
+                toggleSoundEvent.fireEvent(PlaySound_OP, soundThreadId);
                 ui->set_toggle_button(ICON_PAUSE);
                 ui->set_is_playing(true);
             }
-            eventManager->fireEvent(event);
         }
     });
 
-    ui->on_playlist_set([eventManager, ui_weak](const int index) {
-        eventManager->fireEvent({ .eventData = index, .eventTarget = SoundTarget, .eventId = ReloadPlaylist });
+    ui->on_playlist_set([ui_weak](const int index) {
+        reloadPlaylistEvent.fireEvent(index, soundThreadId);
     });
 
-    ui->on_song_set([eventManager, ui_weak](const int index) {
-        eventManager->fireEvent({ .eventData = index, .eventTarget = SoundTarget, .eventId = SelectSound });
+    ui->on_song_set([ui_weak](const int index) {
+        soundSetEvent.fireEvent(SelectSound, index, soundThreadId);
     });
 
-    ui->on_next_song([eventManager, soundManager, ui_weak]() {
-        eventManager->fireEvent({ .eventData = 0, .eventTarget = SoundTarget, .eventId = NextSound });
+    ui->on_next_song([ui_weak]() {
+        soundSetEvent.fireEvent(NextSound, 0, soundThreadId);
     });
-    ui->on_previous_song([eventManager, soundManager, ui_weak]() {
-        eventManager->fireEvent({ .eventData = 0, .eventTarget = SoundTarget, .eventId = PreviousSound });
+    ui->on_previous_song([ui_weak]() {
+        soundSetEvent.fireEvent(PreviousSound, 0, soundThreadId);
     });
 
     // Volume
-    ui->on_volume_changed([eventManager, soundManager, ui_weak](const float volume) {
-        eventManager->fireEvent({ .eventData = volume, .eventTarget = SoundTarget, .eventId = SetVolume });
+    ui->on_volume_changed([ui_weak](const float volume) {
+        volumeEvent.fireEvent(volume, soundThreadId);
     });
 
     // CONFIG STUFF
@@ -185,7 +180,7 @@ void UiManager::setupEvents(EventManager* eventManager, SoundManager* soundManag
     ui->on_save_theme([this]() {
         this->configManager->saveConfig();
     });
-    ui->on_reload([this, soundManager, eventManager]() {
+    ui->on_reload([this, soundManager]() {
         reloadPlaylists(soundManager);
     });
 
@@ -194,23 +189,18 @@ void UiManager::setupEvents(EventManager* eventManager, SoundManager* soundManag
     ui->global<ColorUtils>().on_from_hex(hexToColor);
 
     // DISCOVER TAB
-    ui->on_text_edited([eventManager](const slint::SharedString& text) {
-        if (!text.empty()) {
-            eventManager->fireEvent({
-                .eventData = std::string(text),
-                .eventTarget = WebTarget,
-                .eventId = GetSuggestions
-            });
-        }
+    ui->on_text_submitted([this, ui_weak](const slint::SharedString& text) {
+        search(ui_weak, text, 0);
     });
-    ui->on_text_submitted([this, ui_weak, eventManager](const slint::SharedString& text) {
-        search(ui_weak, text, 0, eventManager);
+    ui->on_next_page([this, ui_weak](const slint::SharedString& text) {
+        search(ui_weak, text, 1);
     });
-    ui->on_next_page([this, ui_weak, eventManager](const slint::SharedString& text) {
-        search(ui_weak, text, 1, eventManager);
+    ui->on_previous_page([this, ui_weak](const slint::SharedString& text) {
+        search(ui_weak, text, 2);
     });
-    ui->on_previous_page([this, ui_weak, eventManager](const slint::SharedString& text) {
-        search(ui_weak, text, 2, eventManager);
+
+    ui->on_download_song([this, ui_weak](const slint::SharedString& trackId, const int playlistIndex) {
+        downloadTrackEvent.fireEvent(static_cast<std::string>(trackId), playlistIndex);
     });
 }
 
@@ -218,193 +208,179 @@ slint::ComponentWeakHandle<OpenPlayerUI> UiManager::getWeakHandle() {
     return slint::ComponentWeakHandle<OpenPlayerUI>(ui);
 }
 
-void UiManager::pollEvents(const Event event, EventManager* eventManager,SoundManager* soundManager) { // we have to use slint::invoke_from_event_loop because func is on backround thread
+void UiManager::setupEvents(SoundManager* soundManager) {
 
-    switch (event.eventId) {
-        case ReloadPlaylist: {
-            // reload playlist
+    auto ui_weak = getWeakHandle();
 
-            struct TrackSnapshot {
-                std::string name;
-                slint::Image image;
-            };
+    reloadPlaylistEvent.onEvent([ui_weak, soundManager](const int index) {
+       struct TrackSnapshot {
+           std::string name;
+           slint::Image image;
+       };
 
-            std::vector<TrackSnapshot> tracks;
-            const size_t count = soundManager->getPlaylistSize();
-            tracks.reserve(count);
+        std::vector<TrackSnapshot> tracks;
+        const size_t count = soundManager->getPlaylistSize();
+        tracks.reserve(count);
 
-            for (int i = 0; i < count; ++i) {
-                if (auto* s = soundManager->getSound(i)) {
-                    int imageType = 0;
-                    if (i == 0) imageType = 1;
-                    tracks.push_back({ .name = s->getSoundName(), .image = s->getCoverImage(imageType)});
-                }
+        for (int i = 0; i < count; ++i) {
+            if (auto* s = soundManager->getSound(i)) {
+                int imageType = 0;
+                if (i == 0) imageType = 1;
+                tracks.push_back({ .name = s->getSoundName(), .image = s->getCoverImage(imageType)});
             }
+        }
 
-            auto ui_weak = getWeakHandle();
+        if (tracks.empty()) {
+            std::cout << "Checked playlist as empty.\n";
 
-            if (tracks.empty()) {
-                std::cout << "Checked playlist as empty.\n";
-
-                slint::invoke_from_event_loop([ui_weak]() {
-                    if (const auto ui_strong_opt = ui_weak.lock()) {
-                        const auto& ui_strong = *ui_strong_opt;
-
-                        ui_strong->set_current_sound("Playlist empty...");
-                        ui_strong->set_current_image(slint::Image{});
-                        ui_strong->set_toggle_button(ICON_PLAY);
-                        ui_strong->set_is_playing(false);
-
-                        ui_strong->set_pendingSongs(std::make_shared<slint::VectorModel<PendingSong>>());
-
-                        ui_strong->set_current_time_text(slint::SharedString("0:00"));
-                        ui_strong->set_total_time_text(slint::SharedString("0:00"));
-                    }
-                });
-            }
-            else {
-                const float duration = soundManager->getSoundDuration();
-                const auto durationStr = soundManager->getSoundDurationString();
-
-                slint::invoke_from_event_loop([ui_weak, tracks = std::move(tracks), duration, durationStr]() {
-                    if (const auto ui_strong_opt = ui_weak.lock()) {
-                        const auto& ui_strong = *ui_strong_opt;
-
-                        // load current/first song in playlist
-                        ui_strong->set_current_sound(slint::SharedString(tracks[0].name));
-                        ui_strong->set_current_image(tracks[0].image);
-                        ui_strong->set_toggle_button(ICON_PLAY);
-                        ui_strong->set_is_playing(false);
-
-                        // load all other songs (if any)
-                        const auto pendingSongs = std::make_shared<slint::VectorModel<PendingSong>>();
-                        for (const auto&[name, image] : tracks) {
-                            pendingSongs->push_back(PendingSong{
-                                .image = image,
-                                .title = static_cast<slint::SharedString>(name)
-                            });
-                        }
-                        ui_strong->set_pendingSongs(pendingSongs);
-
-                        ui_strong->set_current_time_text(slint::SharedString("0:00"));
-                        ui_strong->set_total_time_text(durationStr);
-                    }
-                });
-            }
-        } break;
-
-        case SelectSound: {
-            // set song or select sound
-            const int index = std::get<int>(event.eventData);
-            auto* selectedSound = soundManager->getSound(index);
-
-            if (selectedSound == nullptr) {
-                std::cerr << "Selected sound -> invalid index " << index << '\n';
-                break;
-            }
-
-            const std::string soundName = selectedSound->getSoundName();
-            const slint::Image soundImage = selectedSound->getCoverImage(1); // 1 = primary
-            const auto durationStr = soundManager->getSoundDurationString();
-
-            auto ui_weak = getWeakHandle();
-
-            slint::invoke_from_event_loop([ui_weak, soundName, soundImage, durationStr]() {
+            slint::invoke_from_event_loop([ui_weak]() {
                 if (const auto ui_strong_opt = ui_weak.lock()) {
-
                     const auto& ui_strong = *ui_strong_opt;
 
-                    ui_strong->set_current_sound(slint::SharedString(soundName));
-                    ui_strong->set_current_image(soundImage);
+                    ui_strong->set_current_sound("Playlist empty...");
+                    ui_strong->set_current_image(slint::Image{});
+                    ui_strong->set_toggle_button(ICON_PLAY);
+                    ui_strong->set_is_playing(false);
+
+                    ui_strong->set_pendingSongs(std::make_shared<slint::VectorModel<PendingSong>>());
+
+                    ui_strong->set_current_time_text(slint::SharedString("0:00"));
+                    ui_strong->set_total_time_text(slint::SharedString("0:00"));
+                }
+            });
+        }
+        else {
+            const auto durationStr = soundManager->getSoundDurationString();
+
+            slint::invoke_from_event_loop([ui_weak, tracks = std::move(tracks), durationStr]() {
+                if (const auto ui_strong_opt = ui_weak.lock()) {
+                    const auto& ui_strong = *ui_strong_opt;
+
+                    // load current/first song in playlist
+                    ui_strong->set_current_sound(slint::SharedString(tracks[0].name));
+                    ui_strong->set_current_image(tracks[0].image);
+                    ui_strong->set_toggle_button(ICON_PLAY);
+                    ui_strong->set_is_playing(false);
+
+                    // load all other songs (if any)
+                    const auto pendingSongs = std::make_shared<slint::VectorModel<PendingSong>>();
+                    for (const auto&[name, image] : tracks) {
+                        pendingSongs->push_back(PendingSong{
+                            .image = image,
+                            .title = static_cast<slint::SharedString>(name)
+                        });
+                    }
+                    ui_strong->set_pendingSongs(pendingSongs);
 
                     ui_strong->set_current_time_text(slint::SharedString("0:00"));
                     ui_strong->set_total_time_text(durationStr);
                 }
             });
-        } break;
-
-        case StartProgressTimer: {
-            auto ui_weak = getWeakHandle();
-
-            slint::invoke_from_event_loop([this, ui_weak, soundManager]() {
-                progressCheckTimer.start(
-                    slint::TimerMode::Repeated,
-                    std::chrono::milliseconds(200),
-                    [ui_weak, soundManager]() {
-                        if (const auto ui_strong_opt = ui_weak.lock()) {
-                            const auto& ui_strong = *ui_strong_opt;
-                            ui_strong->set_current_time_text(soundManager->getSoundProgressString());
-                        }
-                    }
-                );
-            });
-        } break;
-
-        case StopProgressTimer: {
-            auto ui_weak = getWeakHandle();
-
-            slint::invoke_from_event_loop([this, ui_weak, soundManager]() {
-                progressCheckTimer.stop();
-            });
-        } break;
-
-        case Search: {
-            auto ui_weak = getWeakHandle();
-            if (const auto* responseData = std::get_if<ResponseData>(&event.eventData)) {
-                if (!responseData->tracks.empty()) {
-                    struct TrackSnapshot {
-                        std::string name;
-                        std::string id;
-                        slint::Image image;
-                    };
-
-                    std::vector<TrackSnapshot> trackObjs;
-                    trackObjs.reserve(responseData->tracks.size());
-
-                    for (const auto& track : responseData->tracks) {
-
-                        slint::Image artImage;
-
-                        auto newTempImg = Download::TempImage(track.imageResultUrl, 64);
-                        artImage = newTempImg.get();
-
-                        trackObjs.push_back({
-                            .name = track.name,
-                            .id = track.id,
-                            .image = artImage
-                        });
-                    }
-
-                    slint::invoke_from_event_loop([this, ui_weak, newPage = responseData->page, hasNextPage = responseData->hasNextPage, tracks = std::move(trackObjs)]() {
-                        if (const auto ui_strong_opt = ui_weak.lock()) {
-                            const auto& ui_strong = *ui_strong_opt;
-
-                            // load all song results
-                            const auto foundTracks = std::make_shared<slint::VectorModel<DiscoverSongStruct>>();
-                            for (const auto&[name, id, image] : tracks) {
-                                foundTracks->push_back(DiscoverSongStruct{
-                                    .name = slint::SharedString(name),
-                                    .id = slint::SharedString(id),
-                                    .art = image
-                                });
-                            }
-                            ui_strong->set_found_songs(foundTracks);
-
-                            const auto suggestions = std::make_shared<slint::VectorModel<slint::SharedString>>();
-                            ui_strong->set_suggestions(suggestions);
-
-                            ui_strong->set_has_next_page(hasNextPage);
-                            ui_strong->set_page(newPage);
-
-                            ui_strong->set_is_searching(false);
-                        }
-                    });
+        }
+    });
+    soundSetEvent.onEvent([ui_weak, soundManager](const EventAction event, const int index) {
+        switch (event) {
+            case SelectSound: {
+                auto *selectedSound = soundManager->getSound(index);
+                if (selectedSound == nullptr) {
+                    std::cerr << "Selected sound -> invalid index " << index << '\n';
                     break;
                 }
+
+                const std::string soundName = selectedSound->getSoundName();
+                const slint::Image soundImage = selectedSound->getCoverImage(1);
+                const auto durationStr = soundManager->getSoundDurationString();
+
+
+                slint::invoke_from_event_loop([ui_weak, soundName, soundImage, durationStr]() {
+                    if (const auto ui_strong_opt = ui_weak.lock()) {
+                        const auto& ui_strong = *ui_strong_opt;
+
+                        ui_strong->set_current_sound(slint::SharedString(soundName));
+                        ui_strong->set_current_image(soundImage);
+
+                        ui_strong->set_current_time_text(slint::SharedString("0:00"));
+                        ui_strong->set_total_time_text(durationStr);
+                    }
+                });
+            } break;
+
+            default: break;
+        }
+    });
+    progressTimerEvent.onEvent([this, ui_weak, soundManager](const EventAction event) {
+        switch (event) {
+            case StartProgressTimer: {
+
+                slint::invoke_from_event_loop([this, ui_weak, soundManager]() {
+                    progressCheckTimer.start(
+                        slint::TimerMode::Repeated,
+                        std::chrono::milliseconds(200),
+                        [ui_weak, soundManager]() {
+                            if (const auto ui_strong_opt = ui_weak.lock()) {
+                                const auto& ui_strong = *ui_strong_opt;
+                                ui_strong->set_current_time_text(soundManager->getSoundProgressString());
+                            }
+                        }
+                    );
+                });
+            } break;
+
+            case StopProgressTimer: {
+
+                slint::invoke_from_event_loop([this, ui_weak]() {
+                    progressCheckTimer.stop();
+                });
+            } break;
+
+            default: break;
+        }
+    });
+    searchEvent.onEvent([ui_weak](const ResponseData& responseData) {
+        if (!responseData.tracks.empty()) {
+            struct TrackSnapshot {
+                std::string name;
+                std::string id;
+                slint::Image image;
+            };
+
+            std::vector<TrackSnapshot> trackObjs;
+            trackObjs.reserve(responseData.tracks.size());
+
+            for (const auto& track : responseData.tracks) {
+                trackObjs.push_back({
+                    .name = track.name,
+                    .id = track.id,
+                    .image = track.imageResult
+                });
             }
-            else {
-                std::cerr << "Event data did not hold std::vector<AudioTrack>\n";
-            }
+
+            slint::invoke_from_event_loop([ui_weak, newPage = responseData.page, hasNextPage = responseData.hasNextPage, tracks = std::move(trackObjs)]() {
+                if (const auto ui_strong_opt = ui_weak.lock()) {
+                    const auto& ui_strong = *ui_strong_opt;
+
+                    // load all song results
+                    const auto foundTracks = std::make_shared<slint::VectorModel<DiscoverSongStruct>>();
+                    for (const auto&[name, id, image] : tracks) {
+                        foundTracks->push_back(DiscoverSongStruct{
+                            .name = slint::SharedString(name),
+                            .id = slint::SharedString(id),
+                            .art = image
+                        });
+                    }
+                    ui_strong->set_found_songs(foundTracks);
+
+                    const auto suggestions = std::make_shared<slint::VectorModel<slint::SharedString>>();
+                    ui_strong->set_suggestions(suggestions);
+
+                    ui_strong->set_has_next_page(hasNextPage);
+                    ui_strong->set_page(newPage);
+
+                    ui_strong->set_is_searching(false);
+                }
+            });
+        }
+        else {
             slint::invoke_from_event_loop([ui_weak]() {
                 if (const auto ui_strong_opt = ui_weak.lock()) {
                     const auto& ui_strong = *ui_strong_opt;
@@ -419,46 +395,19 @@ void UiManager::pollEvents(const Event event, EventManager* eventManager,SoundMa
                     ui_strong->set_is_searching(false);
                 }
             });
-        } break;
+        }
+    });
+    downloadTrackEvent.onEvent([ui_weak](const std::string& songName, const int isDone) {
+        slint::invoke_from_event_loop([ui_weak, songName, isDone]() {
+            if (const auto ui_strong_opt = ui_weak.lock()) {
+                const auto& ui_strong = *ui_strong_opt;
 
-        case GetSuggestions: {
-            auto ui_weak = getWeakHandle();
-            if (const auto* tracks = std::get_if<std::vector<std::string>>(&event.eventData)) {
-                if (!tracks->empty()) {
-                    std::vector<slint::SharedString> suggestions;
-
-                    for (const auto& track : *tracks) {
-                        suggestions.push_back(slint::SharedString(track));
-                    }
-
-                    slint::invoke_from_event_loop([ui_weak, suggestedTracks = std::move(suggestions)]() {
-                        if (const auto ui_strong_opt = ui_weak.lock()) {
-                            const auto& ui_strong = *ui_strong_opt;
-
-                            const auto suggestionsVector = std::make_shared<slint::VectorModel<slint::SharedString>>();
-                            for (const auto& suggestion : suggestedTracks) {
-                                suggestionsVector->push_back(suggestion);
-                            }
-
-                            ui_strong->set_suggestions(suggestionsVector);
-                        }
-                    });
-                    break;
-                }
+                ui_strong->set_is_done_downloading(isDone);
             }
-            else {
-                std::cerr << "Event data did not hold std::vector<std::string>\n";
-            }
-            slint::invoke_from_event_loop([ui_weak] () {
-                if (const auto ui_strong_opt = ui_weak.lock()) {
-                    const auto& ui_strong = *ui_strong_opt;
+        });
+    });
 
-                    const auto suggestionsVector = std::make_shared<slint::VectorModel<slint::SharedString>>();
-                    ui_strong->set_suggestions(suggestionsVector);
-                }
-            });
-        } break;
-    }
+    Events::EventLoop::run();
 }
 
 void UiManager::Run() {

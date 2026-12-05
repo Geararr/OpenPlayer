@@ -174,6 +174,7 @@ export component LeftInterface inherits Rectangle {
     callback set-tab(int);
 
     in property <bool> is-playing: false;
+    in property <bool> is-done-downloading; // self explanatory...
 
     background: Theme.background-panel;
     width: 180px;
@@ -228,6 +229,17 @@ export component LeftInterface inherits Rectangle {
                     root.set-tab(2);
                     root.playlist_set(idx);
                 }
+            }
+            Text {
+                text: !is-done-downloading
+                    ? ("\u{ec74} Downloading" + (mod(floor(animation-tick() / 400ms), 4) == 0 ? "" : (mod(floor(animation-tick() / 400ms), 4) == 1 ? "." : (mod(floor(animation-tick() / 400ms), 4) == 2 ? ".." : "..."))))
+                    : "\u{f04b2} Not Downloading...";
+
+                color: !is-done-downloading
+                    ? Theme.text-primary.brighter(0.5 + 0.5 * sin(animation-tick() / 600ms * 1rad))
+                    : Theme.text-primary;
+
+                horizontal-alignment: center;
             }
         }
     }
@@ -650,10 +662,13 @@ export component DiscoverSong inherits Rectangle {
     in property <string> id;
     in property <color> text-color: Theme.text-primary;
     in property <length> font-size: 14px;
+    in property <int> index;
 
-    callback download-song(int);
+    in property <[string]> playlists;
 
-    height: 85px;
+    callback download-song(string, int);
+
+    min-height: 100px;
     min-width: 0px;
     border-radius: 4px;
     background: Theme.button-normal;
@@ -675,15 +690,29 @@ export component DiscoverSong inherits Rectangle {
             vertical-alignment: center;
         }
 
-        Text {
-            min-width: 0px;
-            preferred-width: 0px;
-            text: root.name;
-            font-size: root.font-size;
-            color: root.text-color;
-            vertical-alignment: center;
-            horizontal-stretch: 1;
-            overflow: elide;
+        VerticalLayout {
+            spacing: 10px;
+            vertical-stretch: 1;
+
+            Text {
+                min-width: 0px;
+                preferred-width: 0px;
+                text: root.name;
+                font-size: root.font-size;
+                color: root.text-color;
+                vertical-alignment: top;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            ScrollableSelectionBox {
+                button-text: "Download";
+                z: 10; // above all
+                model: playlists;
+
+                select(index, text) => {
+                    root.download-song(id, index);
+                }
+            }
         }
     }
 }
@@ -698,8 +727,10 @@ export component DiscoverInterface inherits Rectangle {
 
     in property <[DiscoverSongStruct]> found-songs;
 
-    out property <string> current-text; // sent every text edit, actually only processed every 400ms
-    property <string> last-submitted-text;
+    in property <[string]> playlists;
+
+    in-out property <string> current-text;
+    in-out property <string> last-submitted-text;
     in property <[string]> suggestions; // recieved when currentText is processed
 
     in property <bool> is-searching;
@@ -712,11 +743,7 @@ export component DiscoverInterface inherits Rectangle {
     callback text-edited(string);
     callback text-submitted(string);
 
-    callback download-song(int);
-
-    changed current-text => {
-        root.text-edited(current-text);
-    }
+    callback download-song(string, int); // id & playlist index
 
     VerticalLayout {
         horizontal-stretch: 1;
@@ -768,6 +795,9 @@ export component DiscoverInterface inherits Rectangle {
                              last-submitted-text = root.current-text;
                              root.text-submitted(last-submitted-text);
                         }
+                        edited => {
+                            root.text-edited(current-text);
+                        }
                     }
                 }
             }
@@ -787,24 +817,40 @@ export component DiscoverInterface inherits Rectangle {
             horizontal-alignment: center;
         }
 
-        sc-view := ScrollView {
-            horizontal-stretch: 1;
+        Rectangle {
+            background: transparent;
             vertical-stretch: 1;
 
-            property <int> cols: max(1, Math.floor((self.visible-width  - 16px + 10px) / (200px + 10px)));
-
-            if (found-songs.length > 0) : GridLayout { // tracks
+            sc-view := ScrollView {
                 width: 100%;
-                spacing: 10px;
+                height: parent.height - 8px;
 
-                for song[index] in found-songs : DiscoverSong {
-                    row: Math.floor(index / sc-view.cols);
-                    col: Math.mod(index, sc-view.cols);
-                    horizontal-stretch: 1;
+                property <int> cols: max(1, Math.floor((self.visible-width  - 16px + 10px) / (200px + 10px)));
 
-                    name: song.name;
-                    id: song.id;
-                    art: song.art;
+                VerticalLayout {
+                    width: sc-view.visible-width;
+                    alignment: start;
+
+                    GridLayout { // tracks
+                        width: sc-view.visible-width;
+                        spacing: 10px;
+
+                        for song[index] in found-songs : DiscoverSong {
+                            row: Math.floor(index / sc-view.cols);
+                            col: Math.mod(index, sc-view.cols);
+                            horizontal-stretch: 1;
+
+                            playlists: root.playlists;
+
+                            name: song.name;
+                            id: song.id;
+                            art: song.art;
+
+                            download-song(id, playlist) => {
+                                root.download-song(id, playlist);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -849,7 +895,7 @@ export component ContentArea inherits Rectangle {
 
     in-out property <[ConfigProperty]> config-properties;
 
-    in property <int> current-tab: 0; // 0 = config, 1 = discover, 2 = playlist
+    in property <int> current-tab: 0; // 0 = config, 1 = discover, 2 = playlist, 3 = download queue
 
     in property <string> current-sound: "Loading..."; // CurrentImage {
     in property <image> current-image; // Current song image
@@ -865,9 +911,9 @@ export component ContentArea inherits Rectangle {
     in property <[PendingSong]> pendingSongs: [];
 
     // search discover tab
-    out property <string> current-text;
+    in-out property <string> current-text; // to keep search same
     in property <[string]> suggestions;
-    out property <string> final-text;
+    in-out property <string> final-text;
 
     in property <int> page;
     in property <bool> has-next-page;
@@ -877,7 +923,7 @@ export component ContentArea inherits Rectangle {
 
     callback text-edited(string);
     callback text-submitted(string); // search and reset page
-    callback download-song(int);
+    callback download-song(string, int); // song id and playlist index
     callback previous-page(string);
     callback next-page(string);
     // ----------------------------------
@@ -916,9 +962,14 @@ export component ContentArea inherits Rectangle {
         width: 100%;
         height: 100%;
 
+        playlists: root.playlists;
+
         suggestions: suggestions;
         page: page;
         has-next-page: has-next-page;
+
+        current-text <=> root.current-text;
+        last-submitted-text <=> root.final-text;
 
         found-songs: found-songs;
         is-searching: is-searching;
@@ -929,8 +980,8 @@ export component ContentArea inherits Rectangle {
         text-submitted(new-text) => {
             root.text-submitted(new-text);
         }
-        download-song(id) => {
-            root.download-song(id);
+        download-song(id, playlist-index) => {
+            root.download-song(id, playlist-index);
         }
         next-page(last-search) => {
             root.next-page(last-search);
@@ -965,7 +1016,7 @@ export component ContentArea inherits Rectangle {
         volume <=> root.volume;
 
         volume-changed(val) => {
-            root.volume-changed(val)
+            root.volume-changed(val);
         }
     }
 }

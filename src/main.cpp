@@ -108,32 +108,27 @@ bool CheckOpenGLSupport(int majorVersion, int minorVersion) {
 
 // Project Includes
 
-#include "EVENTS.h"
-#include "eventManager.hpp"
+#include "Extras.h"
 #include "soundManager.hpp"
 #include "uiManager.hpp"
 #include "jsonManager.hpp"
 #include "discover.hpp"
 
-std::atomic<bool> programEnd(false);
+static std::atomic<bool> programEnd(false);
 
-void eventUpdate(SoundManager *soundManager, UiManager *uiManager, Discover::DiscoverManager *discoverManager, EventManager *eventManager) {
-
-  while (!programEnd.load()) {
-    const Event updateEvent = eventManager->getEvent();
-
-    if (!programEnd.load()) {
-      switch (updateEvent.eventTarget) {
-        case SoundTarget: soundManager->pollEvents(updateEvent); break;
-        case UiTarget: uiManager->pollEvents(updateEvent, eventManager, soundManager); break;
-        case WebTarget: discoverManager->addTask(updateEvent);
-      }
-    }
-  }
-  std::cout << "Event thread end\n";
+static void webEvents(Discover::DiscoverManager *discoverManager) {
+  discoverManager->setupEvents(&programEnd);
 }
 
-void soundUpdate(SoundManager *soundManager) {
+static void uiEvents(UiManager *uiManager, SoundManager *soundManager) {
+  uiManager->setupEvents(soundManager);
+}
+
+static void soundEvents(SoundManager *soundManager) {
+  soundManager->setupEvents();
+}
+
+static void soundUpdate(SoundManager *soundManager) {
 
   soundManager->Init(); // initialize sound engine on sound thread
 
@@ -141,13 +136,6 @@ void soundUpdate(SoundManager *soundManager) {
     soundManager->soundThreadUpdate(&programEnd);
   }
   std::cout << "Sound thread end\n";
-}
-
-void discoverUpdate(Discover::DiscoverManager *discoverManager) {
-  while (!programEnd.load()) {
-    discoverManager->discoverThreadUpdate(&programEnd);
-  }
-  std::cout << "Web thread end\n";
 }
 
 int main(int argc, char* argv[]) {
@@ -176,14 +164,6 @@ int main(int argc, char* argv[]) {
     setenv("SLINT_BACKEND", "winit-femtovg", 1);
 #endif
 
-  // VIPS SETUP
-  if (VIPS_INIT(argv[0])) {
-   vips_error_exit(nullptr);
-  }
-  vips_cache_set_max(0);
-  vips_cache_set_max_mem(0);
-  vips_concurrency_set(1);
-
   ConfigManager configManager;
   const std::filesystem::path configPath = SoundData::getDataDir(DataType::Config) / "config/config.json";
   configManager.setConfigPath(configPath);
@@ -198,9 +178,7 @@ int main(int argc, char* argv[]) {
   SoundData::setCacheManager(&cacheManager);
   SoundData::setConfigManager(&configManager);
 
-  EventManager eventManager;
-
-  SoundManager soundManager{&eventManager, &cacheManager};
+  SoundManager soundManager{&cacheManager};
 
   std::unordered_set<std::string> allActiveAssets;
 
@@ -222,37 +200,41 @@ int main(int argc, char* argv[]) {
 
   Discover::DiscoverManager discoverManager;
 
-  discoverManager.setManagers(&configManager, &eventManager);
+  discoverManager.setManagers(&configManager, &soundManager);
 
   UiManager uiManager(&soundManager, &configManager, &discoverManager); // load config in uiManager
-  uiManager.setupEvents(&eventManager, &soundManager);
+  uiManager.setupUiEvents(&soundManager);
+
+  // event threads
+  std::thread webThread(webEvents, &discoverManager);
+  std::thread uiThread(uiEvents, &uiManager, &soundManager);
+  std::thread soundEventsThread(soundEvents, &soundManager);
+
+  setupThreadIds(webThread.get_id(), uiThread.get_id(), soundEventsThread.get_id());
 
   std::thread soundThread(soundUpdate, &soundManager);
-  std::thread eventThread(eventUpdate, &soundManager, &uiManager, &discoverManager, &eventManager);
-  std::thread webThread(discoverUpdate, &discoverManager);
 
   uiManager.Run();
 
   programEnd.store(true);
-  eventManager.fireEvent({ .eventData = -1, .eventTarget = -1, .eventId = -1 });
+  Events::EventLoop::stopAll();
 
   soundManager.END();
-  eventManager.END();
-  discoverManager.END();
 
-  if (eventThread.joinable()) {
-    eventThread.join();
+  if (webThread.joinable()) {
+    webThread.join();
+  }
+  if (uiThread.joinable()) {
+    uiThread.join();
+  }
+  if (soundEventsThread.joinable()) {
+    soundEventsThread.join();
   }
   if (soundThread.joinable()) {
     soundThread.join();
   }
-  if (webThread.joinable()) {
-    webThread.join();
-  }
 
   soundManager.unloadSound(); // make sure no sounds are loaded
-
-  vips_shutdown();
 
   std::cout << "Program end\n";
 

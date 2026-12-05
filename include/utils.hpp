@@ -10,9 +10,6 @@
 #include <algorithm>
 #include <cctype>
 
-#include <vips/vips.h>
-#include <vips/vips8>
-
 #include <slint.h>
 
 #include <vector>
@@ -54,7 +51,7 @@ namespace SoundData {
     private:
         struct Entry {
             std::string key;
-            slint::SharedPixelBuffer<slint::Rgba8Pixel> buffer;
+            slint::Image image;
             size_t bytes;
         };
 
@@ -67,7 +64,27 @@ namespace SoundData {
         explicit LruImageCache(const size_t maxBytes) : maxBytes_(maxBytes) {}
 
         bool get(const std::string& key, slint::Image& outImage);
-        slint::Image put(const std::string& key, slint::SharedPixelBuffer<slint::Rgba8Pixel> buffer);
+        slint::Image put(const std::string& key, slint::Image image);
+    };
+
+    class LruByteCache {
+    private:
+        struct Entry {
+            std::string key;
+            TagLib::ByteVector byteVector;
+            size_t bytes;
+        };
+
+        size_t maxBytes_;
+        size_t currentBytes_ = 0;
+        std::list<Entry> items_;
+        std::unordered_map<std::string, std::list<Entry>::iterator> map_;
+
+    public:
+        explicit LruByteCache(const size_t maxBytes) : maxBytes_(maxBytes) {}
+
+        bool get(const std::string& key, TagLib::ByteVector& outBytes);
+        TagLib::ByteVector put(const std::string& key, TagLib::ByteVector& inBytes);
     };
 
     std::vector<uint8_t> GetAudioCoverBytes(const std::string& assetKey, const std::filesystem::path& filePath);
@@ -76,14 +93,17 @@ namespace SoundData {
 }
 
 namespace Download {
+
     class TempImage {
     public:
-        TempImage(const std::string& url, int maxDimension);
+        TempImage(const std::string& url, int maxDimension, const std::atomic<bool>* programEnd);
         slint::Image& get();
 
     private:
         slint::Image image_;
     };
+
+    void DownloadSong(const std::string& url, const std::string& playlist, const std::string& songName, const std::vector<std::string>& coverArtUrls, const std::atomic<bool>* programEnd);
 }
 
 slint::SharedString colorToHex(slint::Color color);

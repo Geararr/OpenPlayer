@@ -9,8 +9,7 @@
 
 #include "utils.hpp"
 
-#include "eventManager.hpp"
-#include "EVENTS.h"
+#include "Extras.h"
 
 struct SoundSync {
     std::mutex soundMtx;
@@ -51,7 +50,6 @@ class SoundManager {
 
         SoundSync sync;
 
-        EventManager* eventManager = nullptr;
         CacheManager* cacheManager = nullptr;
 
         const std::vector<std::string> supportedExtensions = {
@@ -61,7 +59,7 @@ class SoundManager {
         };
 
     public:
-        explicit SoundManager(EventManager* eventManager, CacheManager* cacheManager);
+        explicit SoundManager(CacheManager* cacheManager);
         void Init(); // initialize sound engines
         ~SoundManager(); // uninitialize sound engine
 
@@ -97,7 +95,7 @@ class SoundManager {
         void member_soundEndCallback();
         void soundThreadUpdate(const std::atomic<bool>* programEnd);
 
-        void pollEvents(Event event);
+        void setupEvents();
 
         void END();
 };

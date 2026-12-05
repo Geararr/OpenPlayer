@@ -1,0 +1,96 @@
+{
+    cpr = {
+        sysincludedirs = "/home/gear/.xmake/packages/c/cpr/1.14.2/d6728a2a86d14023847f8b06254fe3bf/include",
+        static = true,
+        links = {
+            "cpr",
+            "curl",
+            "ssl",
+            "crypto"
+        },
+        linkdirs = "/home/gear/.xmake/packages/c/cpr/1.14.2/d6728a2a86d14023847f8b06254fe3bf/lib",
+        license = "MIT",
+        version = "1.14.2",
+        __requirestr = "cpr",
+        libfiles = {
+            "/home/gear/.xmake/packages/c/cpr/1.14.2/d6728a2a86d14023847f8b06254fe3bf/lib/libcpr.a",
+            "/usr/lib/libcurl.so",
+            "/usr/lib/libssl.so",
+            "/usr/lib/libcrypto.so"
+        },
+        syslinks = "pthread",
+        envs = {
+            PATH = {
+                "/home/gear/.xmake/packages/n/ninja/v1.13.2/0a9451759a4647b5923438b464085dd6/bin",
+                "/home/gear/.xmake/packages/c/cmake/4.3.4/478c5cdb1d4b47ff91b42b2ceeb382a8/bin",
+                "/home/gear/.xmake/packages/p/pkg-config/0.29.2/a0aba256d7674c1bbee15f0ee1534e92/bin"
+            }
+        },
+        installdir = "/home/gear/.xmake/packages/c/cpr/1.14.2/d6728a2a86d14023847f8b06254fe3bf",
+        __enabled = true
+    },
+    ["libjpeg-turbo"] = {
+        version = "3.2.1",
+        __requirestr = "libjpeg-turbo",
+        libfiles = {
+            "/usr/lib/libjpeg.so",
+            "/usr/lib/libturbojpeg.so"
+        },
+        links = {
+            "jpeg",
+            "turbojpeg"
+        },
+        envs = {
+            PATH = {
+                "/home/gear/.xmake/packages/n/ninja/v1.13.2/0a9451759a4647b5923438b464085dd6/bin",
+                "/home/gear/.xmake/packages/c/cmake/4.3.4/478c5cdb1d4b47ff91b42b2ceeb382a8/bin",
+                "/home/gear/.xmake/packages/n/nasm/2.16.03/168b8a1ce3e4467998320bf818687de8/bin"
+            }
+        },
+        shared = true,
+        __enabled = true
+    },
+    nlohmann_json = {
+        license = "MIT",
+        installdir = "/home/gear/.xmake/packages/n/nlohmann_json/v3.12.0/b36e201b1206419d94ef523b409412cf",
+        __requirestr = "nlohmann_json",
+        version = "v3.12.0",
+        sysincludedirs = "/home/gear/.xmake/packages/n/nlohmann_json/v3.12.0/b36e201b1206419d94ef523b409412cf/include",
+        __enabled = true
+    },
+    slint_source = {
+        installdir = "/home/gear/Programming/CPP/OpenPlayer_EVENT_SYS_REWORK/build/.packages/s/slint_source/v1.18.0/4e0143c97b65425b855ad5fd03038b6a",
+        static = true,
+        links = "slint_cpp",
+        linkdirs = "/home/gear/Programming/CPP/OpenPlayer_EVENT_SYS_REWORK/build/.packages/s/slint_source/v1.18.0/4e0143c97b65425b855ad5fd03038b6a/lib",
+        __requirestr = "slint_source v1.18.0",
+        version = "v1.18.0",
+        libfiles = "/home/gear/Programming/CPP/OpenPlayer_EVENT_SYS_REWORK/build/.packages/s/slint_source/v1.18.0/4e0143c97b65425b855ad5fd03038b6a/lib/libslint_cpp.a",
+        __requireconfs = {
+            configs = {
+                shared = false
+            }
+        },
+        sysincludedirs = "/home/gear/Programming/CPP/OpenPlayer_EVENT_SYS_REWORK/build/.packages/s/slint_source/v1.18.0/4e0143c97b65425b855ad5fd03038b6a/include",
+        __enabled = true
+    },
+    taglib = {
+        sysincludedirs = "/usr/include/taglib",
+        defines = "WITH_GZFILEOP",
+        links = {
+            "tag",
+            "z"
+        },
+        shared = true,
+        version = "2.3.2",
+        libfiles = "/usr/lib/libtag.so",
+        envs = {
+            PATH = {
+                "/home/gear/.xmake/packages/n/ninja/v1.13.2/0a9451759a4647b5923438b464085dd6/bin",
+                "/home/gear/.xmake/packages/c/cmake/4.3.4/478c5cdb1d4b47ff91b42b2ceeb382a8/bin"
+            }
+        },
+        __requirestr = "taglib",
+        __enabled = true
+    }
+}

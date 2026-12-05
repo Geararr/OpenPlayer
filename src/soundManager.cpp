@@ -5,7 +5,6 @@
 #include <thread>
 #include <cctype>
 
-
 #include "IconsProto.h"
 #include "utils.hpp"
 
@@ -33,9 +32,8 @@ slint::Image Sound::getCoverImage(const int which)
 }
 
 // Constructor
-SoundManager::SoundManager(EventManager* eventManager, CacheManager* cacheManager)
+SoundManager::SoundManager(CacheManager* cacheManager)
 {
-    this->eventManager = eventManager;
     this->cacheManager = cacheManager;
 }
 
@@ -215,7 +213,7 @@ void SoundManager::unloadSound()
         std::cout << "Unloaded sound\n";
         isSoundLoaded = false;
 
-        eventManager->fireEvent({ .eventData = 0, .eventTarget = UiTarget, .eventId = StopProgressTimer });
+        progressTimerEvent.fireEvent(StopProgressTimer, uiThreadId);
     }
 }
 void SoundManager::playSound()
@@ -227,7 +225,7 @@ void SoundManager::playSound()
         ma_sound_start(&currentSound);
         isPlaying = true;
 
-        eventManager->fireEvent({ .eventData = 0, .eventTarget = UiTarget, .eventId = StartProgressTimer }); // start progress timer as sound starts
+        progressTimerEvent.fireEvent(StartProgressTimer, uiThreadId);
     }
 }
 void SoundManager::setVolume(const float volume)
@@ -237,30 +235,6 @@ void SoundManager::setVolume(const float volume)
         ma_sound_set_volume(&currentSound, currentVolume);
     }
 }
-
-// void SoundManager::seekToTimestamp(const double seconds) {
-//
-//     if (isSoundLoaded) {
-//         ma_uint32 sampleRate;
-//         ma_result result = ma_sound_get_data_format(&currentSound, nullptr, nullptr, &sampleRate, nullptr, 0);
-//
-//         if (result != MA_SUCCESS) {
-//             std::cerr << "Failed to retrieve song data format.\n";
-//             return;
-//         }
-//
-//         const auto targetFrame = static_cast<ma_uint64>(seconds * sampleRate);
-//
-//         result = ma_sound_seek_to_pcm_frame(&currentSound, targetFrame);
-//
-//         if (result == MA_SUCCESS) {
-//             std::cout << "Successfully jumped to " << seconds << " seconds.\n";
-//         }
-//         else {
-//             std::cerr << "Failed to seek to " << seconds << '\n';
-//         }
-//     }
-// }
 
 // needed utils
 float SoundManager::getSoundDuration() {
@@ -327,7 +301,7 @@ void SoundManager::pauseSound()
         ma_sound_stop(&currentSound);
         isPlaying = false;
 
-        eventManager->fireEvent({ .eventData = 0, .eventTarget = UiTarget, .eventId = StopProgressTimer });
+        progressTimerEvent.fireEvent(StopProgressTimer, uiThreadId);
     }
 }
 
@@ -417,77 +391,64 @@ void SoundManager::soundThreadUpdate(const std::atomic<bool>* programEnd) { //, 
     std::cout << "Sound Update Thread -> Sound has completed!\n";
     // go to next song. Loops back to first song if reached end already
 
-    constexpr Event newEvent{
-        .eventData = 0,
-        .eventTarget = SoundTarget,
-        .eventId = NextSound
-    };
-
-    eventManager->fireEvent(newEvent);
+    soundSetEvent.fireEvent(NextSound, 0, uiThreadId);
 }
 
 // Events
-void SoundManager::pollEvents(const Event event)
+void SoundManager::setupEvents()
 {
-    float volume;
-
-    Event newEvent = { .eventData = -1, .eventTarget = UiTarget, .eventId = -1};
-
-    switch (event.eventId)
-    {
-        case PlaySound_OP: // play song
-            playSound(); break;
-        case PauseSound: // pause sound
-            pauseSound(); break;
-
-        case SetVolume: setVolume(std::get<float>(event.eventData)); break;
-        // case Seek: seekToTimestamp(std::get<float>(event.eventData)); break;
-
-        case SelectSound: // select sound
-            unloadSound();
-            currentSoundIndex = std::get<int>(event.eventData);
-            loadSound(currentSoundIndex);
-
-            if (isPlaying) {
-                playSound();
-            }
-
-            newEvent.eventId = SelectSound;
-            newEvent.eventData = std::get<int>(event.eventData);
-            eventManager->fireEvent(newEvent);
-            break;
-
-        case NextSound: // next sound
-            nextSound();
-
-            newEvent.eventId = SelectSound;
-            newEvent.eventData = currentSoundIndex;
-            eventManager->fireEvent(newEvent);
-            break;
-
-        case PreviousSound: // Previous sound
-            previousSound();
-
-            newEvent.eventId = SelectSound;
-            newEvent.eventData = currentSoundIndex;
-            eventManager->fireEvent(newEvent);
-            break;
-
-        case ReloadPlaylist:// reload playlist
-            //  ui pauses music, makes image blank, makes name empty, loads new playlist
-            std::cout << "Reloading playlist.\n";
-            int result = reloadSounds(std::get<int>(event.eventData)); // playlist index
-            if (result == 1) {
+    toggleSoundEvent.onEvent([this](const EventAction event) {
+        switch (event) {
+            case PlaySound_OP:
+                playSound(); break;
+            case PauseSound:
+                pauseSound(); break;
+            default: break;
+        }
+    });
+    volumeEvent.onEvent([this](const float volume) {
+        setVolume(volume);
+    });
+    soundSetEvent.onEvent([this](const EventAction event, const int soundIndex = 0) {
+        switch (event) {
+            case SelectSound:
                 unloadSound();
-                loadSound(0);
-                isPlaying = false;
+                currentSoundIndex = soundIndex;
+                loadSound(currentSoundIndex);
 
-                newEvent.eventId = ReloadPlaylist;
-                newEvent.eventData = 0;
-                eventManager->fireEvent(newEvent);
-            }
-            break;
-    }
+                if (isPlaying) {
+                    playSound();
+                }
+
+                soundSetEvent.fireEvent(SelectSound, currentSoundIndex, uiThreadId);
+                break;
+
+            case NextSound:
+                nextSound();
+
+                soundSetEvent.fireEvent(SelectSound, currentSoundIndex, uiThreadId);
+                break;
+
+            case PreviousSound:
+                previousSound();
+
+                soundSetEvent.fireEvent(SelectSound, currentSoundIndex, uiThreadId);
+                break;
+
+            default: break;
+        }
+    });
+    reloadPlaylistEvent.onEvent([this](const int playlistIndex) {
+        if (const int result = reloadSounds(playlistIndex); result == 1) {
+            unloadSound();
+            loadSound(0);
+            isPlaying = false;
+
+            reloadPlaylistEvent.fireEvent(playlistIndex, uiThreadId);
+        }
+    });
+
+    Events::EventLoop::run();
 }
 
 void SoundManager::END() {

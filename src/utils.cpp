@@ -10,8 +10,16 @@
 #include <cpr/api.h>
 #include <cpr/response.h>
 
-using PixelBuffer = slint::SharedPixelBuffer<slint::Rgba8Pixel>;
-using AudioCoverBytes = std::vector<uint8_t>;
+#define STB_IMAGE_IMPLEMENTATION
+#define STB_IMAGE_RESIZE_IMPLEMENTATION
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image.h"
+#include "stb_image_resize2.h"
+#include "stb_image_write.h"
+
+#include <turbojpeg.h>
+
+// -----------------------------------------------------------------
 
 void SoundData::setCacheManager(CacheManager *cacheManager) {
     cacheManager_ = cacheManager;
@@ -25,11 +33,12 @@ bool SoundData::LruImageCache::get(const std::string& key, slint::Image& outImag
     if (it == map_.end()) return false;
 
     items_.splice(items_.begin(), items_, it->second);
-    outImage = slint::Image(it->second->buffer);
+    outImage = it->second->image;
     return true;
 }
-slint::Image SoundData::LruImageCache::put(const std::string& key, slint::SharedPixelBuffer<slint::Rgba8Pixel> buffer) {
-    const size_t entryBytes = static_cast<size_t>(buffer.width()) * buffer.height() * sizeof(slint::Rgba8Pixel);
+slint::Image SoundData::LruImageCache::put(const std::string& key, slint::Image image) {
+    const auto size = image.size();
+    const size_t entryBytes = static_cast<size_t>(size.width) * size.height * sizeof(slint::Rgba8Pixel);
 
     if (const auto it = map_.find(key); it != map_.end()) {
         currentBytes_ -= it->second->bytes;
@@ -44,38 +53,130 @@ slint::Image SoundData::LruImageCache::put(const std::string& key, slint::Shared
         items_.pop_back();
     }
 
-    items_.push_front(Entry{.key = key, .buffer = std::move(buffer), .bytes = entryBytes});
+    items_.push_front(Entry{.key = key, .image = std::move(image), .bytes = entryBytes});
     map_[key] = items_.begin();
     currentBytes_ += entryBytes;
 
-    return slint::Image(items_.front().buffer);
+    return items_.front().image;
 }
 
-slint::Image CreateNoiseImage(const std::string& assetKey, const uint32_t width = 128, const uint32_t height = 128) {
-    static SoundData::LruImageCache noiseCache(2 * 1024 * 1024);
+bool SoundData::LruByteCache::get(const std::string& key, TagLib::ByteVector& outBytes) {
+    const auto it = map_.find(key);
+    if (it == map_.end()) return false;
 
-    const std::string fullKey = assetKey + '_' + std::to_string(width) + 'x' + std::to_string(height);
+    items_.splice(items_.begin(), items_, it->second);
+    outBytes = it->second->byteVector;
+    return true;
+}
+TagLib::ByteVector SoundData::LruByteCache::put(const std::string& key, TagLib::ByteVector& inBytes) {
+    const size_t entryBytes = inBytes.size();
+
+    if (const auto it = map_.find(key); it != map_.end()) {
+        currentBytes_ -= it->second->bytes;
+        items_.erase(it->second);
+        map_.erase(it);
+    }
+
+    while (!items_.empty() && currentBytes_ + entryBytes > maxBytes_) {
+        const auto& last = items_.back();
+        currentBytes_ -= last.bytes;
+        map_.erase(last.key);
+        items_.pop_back();
+    }
+
+    items_.push_front(Entry{
+        .key = key,
+        .byteVector = inBytes,
+        .bytes = entryBytes
+    });
+
+    map_[key] = items_.begin();
+    currentBytes_ += entryBytes;
+
+    return items_.front().byteVector;
+}
+
+bool DecodeImageToRGBA(const uint8_t* data, size_t size, std::vector<uint8_t>& outRgba, int& outWidth, int& outHeight) {
+    if (size >= 2 && data[0] == 0xFF && data[1] == 0xD8) {
+        tjhandle handle = tjInitDecompress();
+        if (!handle) return false;
+
+        int subsamp = 0, colorspace = 0;
+        if (tjDecompressHeader3(handle, data, static_cast<unsigned long>(size), &outWidth, &outHeight, &subsamp, &colorspace) != 0) {
+            tjDestroy(handle);
+            return false;
+        }
+
+        outRgba.resize(static_cast<size_t>(outWidth) * outHeight * 4);
+        int status = tjDecompress2(
+            handle,
+            data,
+            static_cast<unsigned long>(size),
+            outRgba.data(),
+            outWidth,
+            outWidth * 4,
+            outHeight,
+            TJPF_RGBA,
+            TJFLAG_FASTDCT
+        );
+
+        tjDestroy(handle);
+        return status == 0;
+    }
+
+    int channels = 0;
+    uint8_t* pixels = stbi_load_from_memory(data, static_cast<int>(size), &outWidth, &outHeight, &channels, 4);
+    if (!pixels) return false;
+
+    outRgba.assign(pixels, pixels + (static_cast<size_t>(outWidth) * outHeight * 4));
+    stbi_image_free(pixels);
+    return true;
+}
+
+static void fillRgbaNoise(void* dest, size_t pixelCount) {
+    static thread_local std::minstd_rand gen{std::random_device{}()};
+    auto* pixels = static_cast<uint32_t*>(dest);
+
+    for (size_t i = 0; i < pixelCount; ++i) {
+        const uint32_t r = gen();
+
+        const uint32_t red   = (((r >> 23) & 0xFF) * 100 >> 8) + 1;
+        const uint32_t green = (((r >> 15) & 0xFF) * 100 >> 8) + 1;
+        const uint32_t blue  = (((r >> 7)  & 0xFF) * 100 >> 8) + 1;
+
+        pixels[i] = (255u << 24) | (blue << 16) | (green << 8) | red;
+    }
+}
+
+slint::Image CreateNoiseImage(const uint32_t width = 128, const uint32_t height = 128) {
+    static SoundData::LruImageCache noiseCache(2 * 1024 * 1024);
+    const std::string fullKey = std::string{"baseNoiseImg"} + '_' + std::to_string(width) + 'x' + std::to_string(height);
 
     slint::Image noiseImage;
     if (noiseCache.get(fullKey, noiseImage)) {
         return noiseImage;
     }
 
-    PixelBuffer pixelBuffer(width, height);
+    slint::SharedPixelBuffer<slint::Rgba8Pixel> pixelBuffer(width, height);
+    fillRgbaNoise(pixelBuffer.begin(), static_cast<size_t>(width) * height);
 
-    static thread_local std::mt19937 rng(std::random_device{}());
-    std::uniform_int_distribution<int> dist(0, 255);
+    return noiseCache.put(fullKey, slint::Image(pixelBuffer));
+}
+TagLib::ByteVector CreateNoiseBytes(const uint32_t width = 128, const uint32_t height = 128) {
+    static SoundData::LruByteCache noiseBytesCache(2 * 1024 * 1024);
+    const std::string fullKey = std::string{"baseNoiseImg"} + '_' + std::to_string(width) + 'x' + std::to_string(height);
 
-    for (auto* pixel = pixelBuffer.begin(); pixel != pixelBuffer.end(); ++pixel) {
-        pixel->r = static_cast<uint8_t>(dist(rng));
-        pixel->g = static_cast<uint8_t>(dist(rng));
-        pixel->b = static_cast<uint8_t>(dist(rng));
-        pixel->a = 255;
+    TagLib::ByteVector noiseBytes;
+    if (noiseBytesCache.get(fullKey, noiseBytes)) {
+        return noiseBytes;
     }
 
-    return noiseCache.put(fullKey, std::move(pixelBuffer));
-}
+    const auto pixelCount = static_cast<size_t>(width) * height;
+    noiseBytes.resize(static_cast<unsigned int>(pixelCount * 4));
+    fillRgbaNoise(noiseBytes.data(), pixelCount);
 
+    return noiseBytesCache.put(fullKey, noiseBytes);
+}
 
 TagLib::ByteVector getID3v2Image(const TagLib::ID3v2::Tag* tag) {
     if (!tag) return {};
@@ -140,37 +241,15 @@ std::vector<uint8_t> SoundData::GetAudioCoverBytes(const std::string& assetKey, 
     };
 }
 
-static slint::SharedPixelBuffer<slint::Rgba8Pixel> VImageToSlintBuffer(vips::VImage image) {
-    if (image.interpretation() != VIPS_INTERPRETATION_sRGB) {
-        image = image.colourspace(VIPS_INTERPRETATION_sRGB);
-    }
-    if (image.format() != VIPS_FORMAT_UCHAR) {
-        image = image.cast(VIPS_FORMAT_UCHAR);
-    }
-    if (image.bands() == 3) {
-        image = image.bandjoin(255);
-    }
-    else if (image.bands() > 4) {
-        image = image.extract_band(0, vips::VImage::option()->set("n", 4));
-    }
-
-    const auto w = static_cast<uint32_t>(image.width());
-    const auto h = static_cast<uint32_t>(image.height());
-    slint::SharedPixelBuffer<slint::Rgba8Pixel> pixel_buffer(w, h);
-
-    size_t memorySize = 0;
-    void* rawPixels = image.write_to_memory(&memorySize);
-    if (memorySize == w * h * sizeof(slint::Rgba8Pixel)) {
-        std::memcpy(pixel_buffer.begin(), rawPixels, memorySize);
-    }
-    g_free(rawPixels);
-    return pixel_buffer;
+slint::Image CreateSlintImageFromRGBA(const unsigned char* data, const int width, const int height) {
+    slint::SharedPixelBuffer<slint::Rgba8Pixel> buffer(width, height);
+    std::memcpy(buffer.begin(), data, static_cast<size_t>(width) * height * 4);
+    return slint::Image(buffer);
 }
 
 slint::Image SoundData::GetImageFromBytes(const std::string& assetKey, const int maxDimension, const std::filesystem::path& filePath)
 {
     static LruImageCache imageCache(16 * 1024 * 1024);
-
     const std::string fullKey = assetKey + '_' + std::to_string(maxDimension);
 
     slint::Image cachedImg;
@@ -178,15 +257,22 @@ slint::Image SoundData::GetImageFromBytes(const std::string& assetKey, const int
         return cachedImg;
     }
 
-    std::filesystem::path thumbDir = getDataDir(DataType::Cache) / "cache";
+    std::error_code ec;
+    const auto ftime = std::filesystem::last_write_time(filePath, ec);
+    if (ec) {
+        return CreateNoiseImage();
+    }
+    const std::string currentMtime = std::format("{}", ftime);
 
+    std::filesystem::path thumbDir = getDataDir(DataType::Cache) / "cache";
     json entry = cacheManager_->getEntry(assetKey);
     if (!entry.is_object()) {
         entry = json::object();
     }
-    if (!entry.is_null() && entry.contains("hasCover")) {
+
+    if (entry.value("mtime", "") == currentMtime && entry.contains("coverHash")) {
         if (!entry["hasCover"].get<bool>()) {
-            return CreateNoiseImage(assetKey);
+            return CreateNoiseImage();
         }
 
         if (entry.contains("coverHash")) {
@@ -194,19 +280,17 @@ slint::Image SoundData::GetImageFromBytes(const std::string& assetKey, const int
             const std::string hashKey = coverHash + '_' + std::to_string(maxDimension);
 
             if (imageCache.get(hashKey, cachedImg)) {
-                return cachedImg;
+                return imageCache.put(fullKey, cachedImg);
             }
 
-            const std::filesystem::path thumbPath = thumbDir/ (coverHash + '_' + std::to_string(maxDimension) + ".webp");
+            const std::filesystem::path thumbPath = thumbDir/ (coverHash + '_' + std::to_string(maxDimension) + ".jpg");
             if (std::filesystem::exists(thumbPath)) {
-                try {
-                    const auto u8Path = thumbPath.u8string();
-                    vips::VImage diskImg = vips::VImage::new_from_file(
-                        reinterpret_cast<const char*>(u8Path.c_str())
-                    );
-                    return imageCache.put(fullKey, VImageToSlintBuffer(diskImg));
-                } catch (const vips::VError&) {
-                    // corrupted thumbnail -> rebuild
+                slint::Image diskImg = slint::Image::load_from_path(
+                    slint::SharedString(thumbPath.u8string())
+                );
+                if (diskImg.size().width > 0) {
+                    imageCache.put(hashKey, diskImg);
+                    return imageCache.put(fullKey, diskImg);
                 }
             }
         }
@@ -215,50 +299,80 @@ slint::Image SoundData::GetImageFromBytes(const std::string& assetKey, const int
     const std::vector<uint8_t>& imageBytes = GetAudioCoverBytes(assetKey, filePath);
     if (imageBytes.empty()) {
         entry["hasCover"] = false;
+        entry["mtime"] = std::format("{}" ,std::filesystem::last_write_time(filePath));
+        entry.erase("coverHash");
         cacheManager_->setEntry(assetKey, entry);
-        return CreateNoiseImage(assetKey);
+        return CreateNoiseImage();
     }
 
     const std::string_view byteView(reinterpret_cast<const char*>(imageBytes.data()), imageBytes.size());
     const std::string coverHash = std::to_string(std::hash<std::string_view>{}(byteView));
-    const std::filesystem::path thumbPath = thumbDir / (coverHash + '_' + std::to_string(maxDimension) + ".webp");
-    const auto u8Path = thumbPath.u8string();
+    const std::string hashKey = coverHash + '_' + std::to_string(maxDimension);
+    const std::filesystem::path thumbPath = thumbDir / (coverHash + '_' + std::to_string(maxDimension) + ".jpg");
 
-    try {
-        if (std::filesystem::exists(thumbPath)) {
-            vips::VImage diskImg = vips::VImage::new_from_file(
-                reinterpret_cast<const char*>(u8Path.c_str())
-            );
+    if (std::filesystem::exists(thumbPath, ec)) {
+        slint::Image diskImg = slint::Image::load_from_path(
+            slint::SharedString(thumbPath.u8string())
+        );
+        if (diskImg.size().width > 0) {
             entry["hasCover"] = true;
+            entry["mtime"] = currentMtime;
             entry["coverHash"] = coverHash;
             cacheManager_->setEntry(assetKey, entry);
-            return imageCache.put(fullKey, VImageToSlintBuffer(diskImg));
+
+            imageCache.put(hashKey, diskImg);
+            return imageCache.put(fullKey, diskImg);
         }
-
-        vips::VImage image = vips::VImage::new_from_buffer(imageBytes.data(), imageBytes.size(), "")
-            .thumbnail_image(
-                maxDimension,
-                vips::VImage::option()
-                    ->set("height", maxDimension)
-                    ->set("size", VIPS_SIZE_DOWN)
-            );
-
-        std::filesystem::create_directories(thumbDir);
-        image = image.copy_memory();
-        image.webpsave(
-            reinterpret_cast<const char*>(u8Path.c_str()),
-            vips::VImage::option()->set("Q", 90)
-        );
-
-        entry["hasCover"] = true;
-        entry["coverHash"] = coverHash;
-        cacheManager_->setEntry(assetKey, entry);
-
-        return imageCache.put(fullKey, VImageToSlintBuffer(image));
-    } catch (const vips::VError& err) {
-        std::cerr << "Failed to decode image with libvips -> " << err.what() << '\n';
-        return CreateNoiseImage(assetKey);
     }
+
+    std::vector<uint8_t> rgba;
+    int srcW = 0, srcH = 0;
+    if (!DecodeImageToRGBA(imageBytes.data(), imageBytes.size(), rgba, srcW, srcH) || srcW <= 0 || srcH <= 0) {
+        return CreateNoiseImage();
+    }
+
+    int dstW = srcW;
+    int dstH = srcH;
+    if (srcW > maxDimension || srcH > maxDimension) {
+        if (srcW >= srcH) {
+            dstW = maxDimension;
+            dstH = std::max(1, static_cast<int>(std::round(srcH * (static_cast<double>(maxDimension) / srcW))));
+        }
+        else {
+            dstH = maxDimension;
+            dstW = std::max(1, static_cast<int>(std::round(srcW * (static_cast<double>(maxDimension) / srcH))));
+        }
+    }
+
+    slint::SharedPixelBuffer<slint::Rgba8Pixel> pixelBuffer(dstW, dstH);
+    if (dstW != srcW || dstH != srcH) {
+        stbir_resize_uint8_linear(
+            rgba.data(), srcW, srcH, 0,
+            reinterpret_cast<uint8_t*>(pixelBuffer.begin()), dstW, dstH, 0,
+            STBIR_RGBA
+        );
+    }
+    else {
+        std::memcpy(pixelBuffer.begin(), rgba.data(), rgba.size());
+    }
+
+    std::filesystem::create_directories(thumbDir, ec);
+    const auto u8Path = thumbPath.u8string();
+    stbi_write_jpg(
+        reinterpret_cast<const char*>(u8Path.c_str()),
+        dstW, dstH, 4,
+        pixelBuffer.begin(),
+        90
+    );
+
+    entry["hasCover"] = true;
+    entry["mtime"] = currentMtime;
+    entry["coverHash"] = coverHash;
+    cacheManager_->setEntry(assetKey, entry);
+
+    slint::Image slintImg(pixelBuffer);
+    imageCache.put(hashKey, slintImg);
+    return imageCache.put(fullKey, slintImg);
 }
 
 std::filesystem::path SoundData::getDataDir(const DataType type) { // 0 = config, 1 = cache
@@ -336,35 +450,59 @@ slint::Color hexToColor(std::string_view hex) {
     return {};
 }
 
-Download::TempImage::TempImage(const std::string &url, const int maxDimension) {
+// Download --------------------
 
-    if (url.empty()) {
-        image_ = CreateNoiseImage("baseNoiseImg");
-    }
-    else {
-        cpr::Response response = cpr::Get(cpr::Url{url}, cpr::Timeout{std::chrono::seconds{5}});
+Download::TempImage::TempImage(const std::string &url, const int maxDimension, const std::atomic<bool>* programEnd) {
 
-        if (response.status_code != 200) {
-            std::cout << "Failed to get file\n";
-            image_ = CreateNoiseImage("baseNoiseImg");
+    if (!programEnd->load()) {
+        if (url.empty()) {
+            image_ = CreateNoiseImage();
         }
         else {
-            try {
-                vips::VImage image = vips::VImage::thumbnail_buffer(
-                    const_cast<char*>(response.text.data()),
-                    response.text.size(),
-                    maxDimension,
-                    vips::VImage::option()
-                        ->set("height", maxDimension)
-                        ->set("size", VIPS_SIZE_DOWN)
-                );
+            cpr::Response response = cpr::Get(cpr::Url{url}, cpr::Timeout{std::chrono::seconds{5}},
+                cpr::ProgressCallback([programEnd](auto...) -> bool {
+                    return !programEnd->load();
+                })
+            );
+            if (!programEnd->load()) {
+                if (response.status_code != 200) {
+                    std::cout << "Failed to get file\n";
+                    image_ = CreateNoiseImage();
+                }
+                else {
+                    std::vector<uint8_t> rgba;
+                    int srcW = 0, srcH = 0;
 
-                const slint::SharedPixelBuffer<slint::Rgba8Pixel> pixelBuffer = VImageToSlintBuffer(image);
+                    if (DecodeImageToRGBA(reinterpret_cast<const uint8_t*>(response.text.data()), response.text.size(), rgba, srcW, srcH) && srcW > 0 && srcH > 0) {
+                        int dstW = srcW;
+                        int dstH = srcH;
+                        if (srcW > maxDimension || srcH > maxDimension) {
+                            dstW = maxDimension;
+                            dstH = std::max(1, static_cast<int>(std::round(srcH * (static_cast<double>(maxDimension) / srcW))));
+                        }
+                        else {
+                            dstH = maxDimension;
+                            dstW = std::max(1, static_cast<int>(std::round(srcW * (static_cast<double>(maxDimension) / srcH))));
+                        }
 
-                image_ = slint::Image(pixelBuffer);
-            } catch (const vips::VError& e) {
-                std::cerr << "VIPS_ERROR -> " << e.what() << '\n';
-                image_ = CreateNoiseImage("baseNoiseImg");
+                        slint::SharedPixelBuffer<slint::Rgba8Pixel> pixelBuffer(dstW, dstH);
+                        if (dstW != srcW || dstH != srcH) {
+                            stbir_resize_uint8_linear(
+                                rgba.data(), srcW, srcH, 0,
+                                reinterpret_cast<uint8_t*>(pixelBuffer.begin()), dstW, dstH, 0,
+                                STBIR_RGBA
+                            );
+                        }
+                        else {
+                            std::memcpy(pixelBuffer.begin(), rgba.data(), rgba.size());
+                        }
+
+                        image_ = slint::Image(pixelBuffer);
+                    }
+                    else {
+                        image_ = CreateNoiseImage();
+                    }
+                }
             }
         }
     }
@@ -372,4 +510,83 @@ Download::TempImage::TempImage(const std::string &url, const int maxDimension) {
 
 slint::Image& Download::TempImage::get() {
     return image_;
+}
+
+void Download::DownloadSong(const std::string &url, const std::string &playlist, const std::string &songName, const std::vector<std::string> &coverArtUrls, const std::atomic<bool> *programEnd) {
+    if (!programEnd->load()) {
+        if (url.empty()) {
+            return;
+        }
+        downloadTrackEvent.fireEvent("", 0, uiThreadId); // started download
+
+        std::filesystem::path soundPath = SoundData::getDataDir(DataType::Music) / playlist / (songName + ".mp3");
+
+        std::ofstream outFile(soundPath, std::ios::binary);
+        const cpr::Response response = cpr::Download(
+            outFile,
+            cpr::Url{url},
+            cpr::ConnectTimeout{std::chrono::seconds{5}},
+            cpr::ProgressCallback([programEnd](auto...) -> bool {
+                return !programEnd->load();
+            })
+        );
+        if (programEnd->load()) {
+            outFile.close();
+            return;
+        }
+
+        outFile.close();
+
+        if (programEnd->load() || response.status_code != 200) {
+            std::error_code ec;
+            std::filesystem::remove(soundPath, ec);
+            if (!programEnd->load()) {
+                std::cerr << "Failed to download song! -> " << response.status_code << '\n';
+            }
+            return;
+        }
+
+        if (!coverArtUrls[0].empty() || !coverArtUrls[1].empty()) {
+            const cpr::Response imgResponse = cpr::Get(
+                cpr::Url{coverArtUrls[0].empty() ? coverArtUrls[1] : coverArtUrls[0]},
+                cpr::Header{{"Accept", "image/jpeg, image/png"}},
+                cpr::ConnectTimeout{std::chrono::seconds{5}}
+            );
+
+            if (imgResponse.status_code == 200 && !imgResponse.text.empty()) {
+
+                std::string mimeType;
+                if (auto it = imgResponse.header.find("content-type"); it != imgResponse.header.end()) {
+                    mimeType = it->second;
+                }
+
+                if (auto semicolon = mimeType.find(';'); semicolon != std::string::npos) {
+                    mimeType = mimeType.substr(0, semicolon);
+                }
+
+                if (mimeType == "image/jpeg" || mimeType == "image/png") {
+                    TagLib::ByteVector imgBytes(imgResponse.text.data(), static_cast<unsigned int>(imgResponse.text.size()));
+
+                    TagLib::MPEG::File soundFile(soundPath.string().c_str());
+                    if (soundFile.isValid()) {
+                        TagLib::ID3v2::Tag* tag = soundFile.ID3v2Tag(true);
+                        tag->removeFrames("APIC");
+
+                        auto* frame = new TagLib::ID3v2::AttachedPictureFrame();
+                        frame->setMimeType(mimeType);
+                        frame->setType(TagLib::ID3v2::AttachedPictureFrame::FrontCover);
+                        frame->setDescription("Front Cover");
+                        frame->setPicture(imgBytes);
+
+                        tag->addFrame(frame);
+                        soundFile.save();
+                    }
+
+                    std::cout << "Image type is jpeg or png\n";
+                }
+            }
+        }
+
+        downloadTrackEvent.fireEvent("", 1, uiThreadId); // finished download
+    }
 }

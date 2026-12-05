@@ -48,9 +48,9 @@ export component OpenPlayerUI inherits Window {
     callback reload();
 
     // search discover tab
-    out property <string> current-text;
+    in-out property <string> current-text;
     in property <[string]> suggestions;
-    out property <string> final-text;
+    in-out property <string> final-text;
 
     in property <[DiscoverSongStruct]> found-songs;
     in property <bool> is-searching;
@@ -63,8 +63,10 @@ export component OpenPlayerUI inherits Window {
 
     callback text-edited(string);
     callback text-submitted(string);
-    callback download-song(int); // id of song
+    callback download-song(string, int); // id of song & playlist index
     // ----------------------------------
+
+    in property <bool> is-done-downloading: true;
 
     HorizontalLayout {
         spacing: 10px;
@@ -75,6 +77,7 @@ export component OpenPlayerUI inherits Window {
             current-tab: current-tab;
             playlists: playlists;
             is-playing: is-playing;
+            is-done-downloading: is-done-downloading;
 
             playlist_set(index) => {
                 root.playlist_set(index)
@@ -117,19 +120,23 @@ export component OpenPlayerUI inherits Window {
             song_set(index) => { root.song_set(index); }
             volume-changed(val) => { root.volume-changed(val); }
 
-
             text-edited(new-text) => { root.text-edited(new-text); }
             text-submitted(new-text) => { root.text-submitted(new-text); }
-            download-song(id) => { root.download-song(id); }
+            download-song(id, playlist-index) => { root.download-song(id, playlist-index); }
             next-page(last-search) => { root.next-page(last-search); }
             previous-page(last-search) => { root.previous-page(last-search); }
 
             page: page;
             has-next-page: has-next-page;
 
+            playlists: playlists;
+
             found-songs: found-songs;
             is-searching: is-searching;
             suggestions: suggestions;
+
+            current-text <=> root.current-text;
+            final-text <=> root.final-text;
         }
     }
 }

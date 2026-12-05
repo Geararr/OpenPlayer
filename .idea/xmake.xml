@@ -71,4 +71,7 @@
       </list>
     </option>
   </component>
+  <component name="XMakeProjectDirectory">
+    <localDirectory value="$PROJECT_DIR$" />
+  </component>
 </project>

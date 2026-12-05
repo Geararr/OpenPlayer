@@ -1,8 +1,8 @@
 #include "discover.hpp"
 
-void Discover::DiscoverManager::setManagers(ConfigManager *configManager, EventManager* eventManager) {
+void Discover::DiscoverManager::setManagers(ConfigManager *configManager, SoundManager* soundManager) {
     configManager_ = configManager;
-    eventManager_ = eventManager;
+    soundManager_ = soundManager;
 }
 
 void Discover::DiscoverManager::createUserApiUrl() {
@@ -18,28 +18,15 @@ void Discover::DiscoverManager::createUserApiUrl() {
     }
 }
 
-void Discover::DiscoverManager::addTask(const Event event) {
-    std::lock_guard<std::mutex> lock(mtx);
+ResponseData Discover::DiscoverManager::getTracks(const json& trackData, const int queryOffset, const std::atomic<bool>* programEnd) {
 
-    currentTasks.push(event);
-    cv.notify_one();
-}
-Event Discover::DiscoverManager::getTask() {
-    auto token = std::unique_lock<std::mutex>(mtx);
+    ResponseData response{.tracks = {}, .page = 0, .hasNextPage = false};
 
-    cv.wait(token, [this] { return !currentTasks.empty(); });
-
-    const Event event = currentTasks.front();
-    currentTasks.pop();
-    return event;
-}
-
-ResponseData Discover::DiscoverManager::getTracks(const json& trackData, const int queryOffset) {
-
-    ResponseData response;
-
-    std::vector<AudioTrack> tracks;
+    std::vector<AudioTrack> tracks; // has image data
     tracks.reserve(trackData.size());
+
+    tempTracks.clear(); // only has id, name, and downloadUrl
+    tempTracks.reserve(trackData.size());
 
     if (trackData.size() > TRACK_RETURN_LIMIT) {
         response.hasNextPage = true;
@@ -48,51 +35,67 @@ ResponseData Discover::DiscoverManager::getTracks(const json& trackData, const i
         response.hasNextPage = false;
     }
 
+    int i = 0;
     for (const auto& item : trackData) {
-        if (item.value("is_streamable", false) && item.contains("artwork") && item["artwork"].is_object()) {
+
+        if (!programEnd->load()) {
             AudioTrack track;
 
-            track.id = item.value("id", "");
-            track.name = item.value("title", "");
-            track.duration = item.value("duration", 0);
-            track.downloadUrl = userApiUrl + "/tracks/" + track.id + "/stream";
-            track.imageResultUrl = item["artwork"].value("150x150", "");
-            track.imageUrl = item["artwork"].value("480x480", "");
+            if (i < TRACK_RETURN_LIMIT) {
+                track.id = item.value("id", "");
+                track.name = item.value("title", "");
+                track.duration = item.value("duration", 0);
+                track.downloadUrl = userApiUrl + "/tracks/" + track.id + "/stream";
+
+                track.imageResult = Download::TempImage{item["artwork"].value("150x150", ""), 64, programEnd}.get();
+                track.image = item["artwork"].value("480x480", "");
+
+                tempTracks.push_back({
+                    .id = track.id,
+                    .name = track.name,
+                    .downloadUrl = track.downloadUrl,
+                    .images = {track.image, item["artwork"].value("150x150", "")}
+                });
+            }
+            else {
+                break;
+            }
+
 
             tracks.push_back(track);
+            ++i;
+        }
+        else {
+            return response;
         }
     }
 
-    if (tracks.size() > TRACK_RETURN_LIMIT) {
-        tracks.erase(std::next(tracks.begin(), TRACK_RETURN_LIMIT), tracks.end());
-    }
-
     response.tracks = std::move(tracks);
+
     response.page = queryOffset;
 
     return response;
 }
-std::vector<std::string> Discover::DiscoverManager::getSuggestions(const json& suggestedTracks) {
-    std::vector<std::string> suggestions;
-    suggestions.reserve(suggestedTracks.size());
 
-    for (const auto& track : suggestedTracks) {
-        if (track.is_object() && track.contains("title") && track["title"].is_string()) {
-            suggestions.push_back(track["title"].get<std::string>());
-        }
-    }
-
-    return suggestions;
+std::vector<TempTrack>& Discover::DiscoverManager::getTempTracks() {
+    return tempTracks;
 }
 
-bool Discover::DiscoverManager::executeTask(const cpr::Url& requestUrl, const bool isSuggestion, const int queryOffset) { // execute a task and send responding event
+bool Discover::DiscoverManager::executeTask(const cpr::Url& requestUrl, const int queryOffset, const std::atomic<bool>* programEnd) { // execute a task and send responding event
 
     cpr::Header headers{{"Accept", "application/json"}};
 
     if (!userApiKey.empty()) {
         headers["x-api-key"] = userApiKey;
     }
-    cpr::Response response = cpr::Get(requestUrl, headers);
+    cpr::Response response = cpr::Get(requestUrl, headers,
+        cpr::ProgressCallback([programEnd](auto...) -> bool {
+            return !programEnd->load();
+        })
+    );
+    if (programEnd->load()) {
+        return false;
+    }
 
     if (response.status_code != 200) {
         std::cerr << "HTTP Error -> " << response.status_code << " (" << response.error.message << ")\n";
@@ -104,20 +107,8 @@ bool Discover::DiscoverManager::executeTask(const cpr::Url& requestUrl, const bo
         if (data.contains("data")) {
             const auto& requestData = data["data"];
 
-            if (isSuggestion && requestData.is_object() && requestData.contains("tracks") && requestData["tracks"].is_array()) {
-                eventManager_->fireEvent({
-                    .eventData = getSuggestions(requestData["tracks"]),
-                    .eventTarget = UiTarget,
-                    .eventId = GetSuggestions
-                });
-                return true;
-            }
-            else if (!isSuggestion && requestData.is_array()) {
-                eventManager_->fireEvent({
-                    .eventData = getTracks(requestData, queryOffset),
-                    .eventTarget = UiTarget,
-                    .eventId = Search
-                });
+            if (requestData.is_array()) {
+                searchEvent.fireEvent(getTracks(requestData, queryOffset, programEnd), uiThreadId);
                 return true;
             }
         }
@@ -132,67 +123,39 @@ bool Discover::DiscoverManager::executeTask(const cpr::Url& requestUrl, const bo
     return false; // request failed
 }
 
-void Discover::DiscoverManager::discoverThreadUpdate(const std::atomic<bool>* programEnd) {
+void Discover::DiscoverManager::setupEvents(const std::atomic<bool>* programEnd) {
     // runs when an event needs to be executed
 
-    if (!userApiUrl.empty()) {
-        const Event task = getTask(); // wait for task
-        cpr::Url requestUrl = userApiUrl;
+    searchEvent_Discover.onEvent([this, programEnd](const SearchData& searchData) {
+        if (!userApiUrl.empty() && !programEnd->load()) {
+            if (!searchData.search.empty()) {
+                const auto encodedSearch = static_cast<std::string>(
+                    cpr::util::urlEncode(searchData.search)
+                );
 
-        switch (task.eventId) {
-            case Search: {
-                if (std::holds_alternative<SearchData>(task.eventData)) {
-                    const auto& query = std::get<SearchData>(task.eventData);
-                    if (!query.search.empty()) {
-                        const auto encodedSearch = static_cast<std::string>(
-                            cpr::util::urlEncode(query.search)
-                        );
+                cpr::Url requestUrl = userApiUrl + "/tracks/search?query=" + encodedSearch + "&only_downloadable=true&limit=" + std::to_string(TRACK_RETURN_LIMIT + 1) + "&offset=" + std::to_string(searchData.offset * TRACK_RETURN_LIMIT);
 
-                        requestUrl = userApiUrl + "/tracks/search?query=" + encodedSearch + "&limit=" + std::to_string(TRACK_RETURN_LIMIT + 1) + "&offset=" + std::to_string(query.offset * TRACK_RETURN_LIMIT);
-
-                        if (!executeTask(requestUrl, false, query.offset)) {
-                            eventManager_->fireEvent({
-                                .eventData = 0,
-                                .eventTarget = UiTarget,
-                                .eventId = Search
-                            });
-                        }
+                if (!executeTask(requestUrl, searchData.offset, programEnd)) {
+                    if (!programEnd->load()) {
+                        searchEvent.fireEvent({.tracks = {}, .page = 0, .hasNextPage = false}, uiThreadId);
                     }
                 }
-            } break;
-
-            case GetSuggestions: {
-                if (std::holds_alternative<std::string>(task.eventData)) {
-                    if (std::get<std::string>(task.eventData).length() >= 2) {
-                        const auto encodedText = static_cast<std::string>(
-                            cpr::util::urlEncode(std::get<std::string>(task.eventData))
-                        );
-
-                        requestUrl = userApiUrl + "/search/autocomplete?query=" + encodedText + "&limit=5&kind=tracks";
-
-                        if (!executeTask(requestUrl, true, 0)) {
-                            eventManager_->fireEvent({
-                                .eventData = 0,
-                                .eventTarget = UiTarget,
-                                .eventId = GetSuggestions
-                            });
-                        }
-                    }
-                    else {
-                        eventManager_->fireEvent({
-                            .eventData = 0,
-                            .eventTarget = UiTarget,
-                            .eventId = GetSuggestions
-                        });
-                    }
-                }
-            } break;
+            }
+            else {
+                searchEvent.fireEvent({.tracks = {}, .page = 0, .hasNextPage = false}, uiThreadId);
+            }
         }
-    }
-}
+    });
 
-void Discover::DiscoverManager::END() {
-    const Event endEvent{ .eventData = std::string{"die"}, .eventTarget = 0, .eventId = 0 };
+    downloadTrackEvent.onEvent([this, programEnd](const std::string& songId, const int playlistIndex) {
+        for (const auto&[id, name, downloadUrl, images] : tempTracks) {
+            if (id == songId) {
+                std::cout << "DOWNLOADING COVER IMAGE FOR -> " << name << '\n';
+                std::string playlistName = soundManager_->getPlaylists().at(playlistIndex).filename().string();
+                Download::DownloadSong(downloadUrl, playlistName, name, images, programEnd);
+            }
+        }
+    });
 
-    addTask(endEvent);
+    Events::EventLoop::run();
 }

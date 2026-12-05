@@ -1,6 +1,20 @@
 import subprocess
 import sys
 
+# TO ENTER DOCKER RUN:
+'''
+sudo docker start openplayer-release
+sudo docker exec -it -u ubuntu -w /workspace openplayer-release bash
+
+then
+
+source ~/.cargo/env
+source ~/.xmake/profile
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
+export APPIMAGE_EXTRACT_AND_RUN=1
+'''
+
 def runCmd(index):
     with subprocess.Popen(
             cmds[index],
@@ -22,21 +36,21 @@ cmds = [
 
 platform = sys.argv[1]
 
-if platform == "linux":
-    mode = sys.argv[2]
-else:
-    arch = sys.argv[2]
-
-if platform == "linux":
-    if mode == "debug":
-        runCmd(0)
-    else:
-        runCmd(1)
-if platform == "windows" and arch == "x64":
-    runCmd(2)
-elif platform == "windows" and arch == "x86":
-    runcmd(3)
-
 if platform == "all":
     for i in range(4):
         runCmd(i)
+else:
+    if platform == "linux":
+        mode = sys.argv[2]
+    else:
+        arch = sys.argv[2]
+
+    if platform == "linux":
+        if mode == "debug":
+            runCmd(0)
+        else:
+            runCmd(1)
+    if platform == "windows" and arch == "x64":
+        runCmd(2)
+    elif platform == "windows" and arch == "x86":
+        runcmd(3)

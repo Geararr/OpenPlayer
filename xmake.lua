@@ -4,8 +4,7 @@ set_languages("cxx20")
 
 add_rules("mode.debug", "mode.release")
 
-add_requires("nlohmann_json", "taglib", "libvips", "cpr")
-add_requireconfs("libvips.glib", {version = "2.78.1", override = true})
+add_requires("nlohmann_json", "taglib", "libjpeg-turbo", "cpr")
 
 package("slint_source")
     set_sourcedir("slint_wrapper")
@@ -48,7 +47,6 @@ target("OpenPlayer")
         "src/uiManager.cpp",
         "src/soundManager.cpp",
         "src/utils.cpp",
-        "src/eventManager.cpp",
         "src/discover.cpp",
         "src/jsonManager.cpp",
         "src/miniaudio_impl.cpp"
@@ -67,9 +65,7 @@ target("OpenPlayer")
         end
     end)
 
-    add_packages("nlohmann_json", "taglib", "slint_source", "libvips", "cpr")
-
-    add_syslinks("vips-cpp")
+    add_packages("nlohmann_json", "taglib", "slint_source", "libjpeg-turbo", "cpr")
 
     before_build(function (target)
         print("Compiling Slint UI files...")

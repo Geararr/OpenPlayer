@@ -7,8 +7,7 @@
 #include "discover.hpp"
 
 #include "soundManager.hpp"
-#include "eventManager.hpp"
-#include "EVENTS.h"
+#include "Extras.h"
 
 class UiManager {
     private:
@@ -20,19 +19,21 @@ class UiManager {
 
         int page = 0; // start with first for discover
 
+
+
     public:
         void applyTheme();
 
         UiManager(SoundManager* soundManager, ConfigManager* configManager, Discover::DiscoverManager* discoverManager); // setup ui
         slint::ComponentWeakHandle<OpenPlayerUI> getWeakHandle();
 
-        void search(const slint::ComponentWeakHandle<OpenPlayerUI>& ui_weak, const slint::SharedString& text, int type, EventManager* eventManager);
+        void search(const slint::ComponentWeakHandle<OpenPlayerUI>& ui_weak, const slint::SharedString& text, int type);
 
-        void setupEvents(EventManager* eventManager, SoundManager* soundManager);
+        void setupUiEvents(SoundManager* soundManager);
         void reloadConfig();
 
         void reloadPlaylists(SoundManager *soundManager);
 
-        void pollEvents(Event event, EventManager* eventManager, SoundManager* soundManager);
+        void setupEvents(SoundManager* soundManager);
         void Run();
 };

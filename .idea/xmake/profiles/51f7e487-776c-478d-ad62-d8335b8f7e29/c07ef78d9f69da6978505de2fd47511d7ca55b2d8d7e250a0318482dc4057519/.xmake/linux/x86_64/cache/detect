@@ -1,54 +1,322 @@
 {
+    find_programver = {
+        ["/usr/bin/dotnet"] = "10.0.114"
+    },
+    ["detect.sdks.find_ascend"] = {
+        ascend = false
+    },
+    ["core.tools.gcc.has_ldflags"] = {
+        ["/usr/bin/g++_"] = {
+            ["--no-print-map-locals"] = true,
+            ["--accept-unknown-input-arch"] = true,
+            ["--warn-execstack-objects"] = true,
+            ["--dynamic-list-cpp-typeinfo"] = true,
+            ["--print-memory-usage"] = true,
+            ["--minor-os-version"] = true,
+            ["--retain-symbols-file"] = true,
+            ["--no-gc-sections"] = true,
+            ["-f"] = true,
+            ["--enable-long-section-names"] = true,
+            ["-V"] = true,
+            ["--check-sections"] = true,
+            ["--emit-relocs"] = true,
+            ["--end-group"] = true,
+            ["--no-export-dynamic"] = true,
+            ["--minor-subsystem-version"] = true,
+            ["--print-map"] = true,
+            ["--strip-discarded"] = true,
+            ["-F"] = true,
+            ["-Bno-symbolic"] = true,
+            ["-e"] = true,
+            ["--ignore-unresolved-symbol"] = true,
+            ["-plugin"] = true,
+            ["--version-script"] = true,
+            ["--gc-keep-exported"] = true,
+            ["--warn-duplicate-exports"] = true,
+            ["--unique"] = true,
+            ["--no-warn-search-mismatch"] = true,
+            ["-plugin-opt"] = true,
+            ["-G"] = true,
+            ["--strip-debug"] = true,
+            ["--split-by-file"] = true,
+            ["--rosegment"] = true,
+            ["--subsystem"] = true,
+            ["-h"] = true,
+            ["-Qy"] = true,
+            ["--major-os-version"] = true,
+            ["--omagic"] = true,
+            ["--as-needed"] = true,
+            ["--enable-stdcall-fixup"] = true,
+            ["--relocatable"] = true,
+            ["--gc-sections"] = true,
+            ["-g"] = true,
+            ["--script"] = true,
+            ["--stats"] = true,
+            ["--dynamic-list-data"] = true,
+            ["--undefined-version"] = true,
+            ["-fini"] = true,
+            ["--dynamic-linker"] = true,
+            ["--disable-auto-import"] = true,
+            ["--no-define-common"] = true,
+            ["--pop-state"] = true,
+            ["-I"] = true,
+            ["--mri-script"] = true,
+            ["--no-eh-frame-hdr"] = true,
+            ["--strip-all"] = true,
+            ["-Tldata-segment"] = true,
+            ["-m"] = true,
+            ["--export-dynamic"] = true,
+            ["--no-relax"] = true,
+            ["--wrap"] = true,
+            ["-flto"] = true,
+            ["--print-sysroot"] = true,
+            ["-plugin-save-temps"] = true,
+            ["--no-print-map-discarded"] = true,
+            ["--no-as-needed"] = true,
+            ["--no-error-rwx-segments"] = true,
+            ["--no-warn-execstack"] = true,
+            ["--error-rwx-segments"] = true,
+            ["--file-alignment"] = true,
+            ["-Y"] = true,
+            ["--heap"] = true,
+            ["--discard-locals"] = true,
+            ["--export-dynamic-symbol-list"] = true,
+            ["--fatal-warnings"] = true,
+            ["--support-old-code"] = true,
+            ["-l"] = true,
+            ["-Bgroup"] = true,
+            ["-Tdata"] = true,
+            ["--print-output-format"] = true,
+            ["--warn-unresolved-symbols"] = true,
+            ["--version-exports-section"] = true,
+            ["--library-path"] = true,
+            ["--disable-long-section-names"] = true,
+            ["--demangle"] = true,
+            ["-L"] = true,
+            ["--allow-multiple-definition"] = true,
+            ["--dll"] = true,
+            ["--compat-implib"] = true,
+            ["--default-script"] = true,
+            ["--dependency-file"] = true,
+            ["--error-unresolved-symbols"] = true,
+            ["--library"] = true,
+            ["--trace-symbol"] = true,
+            ["--no-allow-shlib-undefined"] = true,
+            ["--major-subsystem-version"] = true,
+            ["--no-print-gc-sections"] = true,
+            ["--enable-auto-import"] = true,
+            ["--no-whole-archive"] = true,
+            ["--start-lib"] = true,
+            ["--trace"] = true,
+            ["--start-group"] = true,
+            ["--gnu2-tls-tag"] = true,
+            ["--default-symver"] = true,
+            ["--error-execstack"] = true,
+            ["--whole-archive"] = true,
+            ["--help"] = true,
+            ["--disable-large-address-aware"] = true,
+            ["--image-base"] = true,
+            ["--no-strip-discarded"] = true,
+            ["--enable-runtime-pseudo-reloc"] = true,
+            ["--output"] = true,
+            ["--format"] = true,
+            ["-Tbss"] = true,
+            ["--no-omagic"] = true,
+            ["--print-map-discarded"] = true,
+            ["--nmagic"] = true,
+            ["--enable-linker-version"] = true,
+            ["--enable-non-contiguous-regions"] = true,
+            ["--exclude-symbols"] = true,
+            ["--export-all-symbols"] = true,
+            ["--verbose"] = true,
+            ["--warn-alternate-em"] = true,
+            ["--no-keep-memory"] = true,
+            ["-rpath-link"] = true,
+            ["--stack"] = true,
+            ["--no-undefined"] = true,
+            ["--split-by-reloc"] = true,
+            ["--filter"] = true,
+            ["-P"] = true,
+            ["-init"] = true,
+            ["--discard-none"] = true,
+            ["--disable-linker-version"] = true,
+            ["--reduce-memory-overheads"] = true,
+            ["--no-accept-unknown-input-arch"] = true,
+            ["--noinhibit-exec"] = true,
+            ["-O"] = true,
+            ["--enable-reloc-section"] = true,
+            ["--section-start"] = true,
+            ["--warn-once"] = true,
+            ["-y"] = true,
+            ["--cref"] = true,
+            ["--no-gnu-tls-tag"] = true,
+            ["-b"] = true,
+            ["--sort-common"] = true,
+            ["--traditional-format"] = true,
+            ["--disable-multiple-abs-defs"] = true,
+            ["-Ur"] = true,
+            ["--no-dynamic-linker"] = true,
+            ["-A"] = true,
+            ["--no-error-execstack"] = true,
+            ["--just-symbols"] = true,
+            ["-dT"] = true,
+            ["--exclude-libs"] = true,
+            ["--target-help"] = true,
+            ["--no-stats"] = true,
+            ["--out-implib"] = true,
+            ["--discard-all"] = true,
+            ["--force-exe-suffix"] = true,
+            ["--task-link"] = true,
+            ["--link-mapless"] = true,
+            ["-R"] = true,
+            ["--force-group-allocation"] = true,
+            ["--spare-dynamic-tags"] = true,
+            ["-Bsymbolic"] = true,
+            ["--no-check-sections"] = true,
+            ["--relax"] = true,
+            ["--orphan-handling"] = true,
+            ["--warn-section-align"] = true,
+            ["--warn-common"] = true,
+            ["--sort-section"] = true,
+            ["--remap-inputs-file"] = true,
+            ["--no-warn-rwx-segments"] = true,
+            ["--large-address-aware"] = true,
+            ["-static"] = true,
+            ["--defsym"] = true,
+            ["--auxiliary"] = true,
+            ["--enable-non-contiguous-regions-warnings"] = true,
+            ["-EL"] = true,
+            ["--enable-auto-image-base"] = true,
+            ["-Ttext-segment"] = true,
+            ["-EB"] = true,
+            ["--no-undefined-version"] = true,
+            ["--no-rosegment"] = true,
+            ["--end-lib"] = true,
+            ["--dynamic-list-cpp-new"] = true,
+            ["--no-ld-generated-unwind-info"] = true,
+            ["--default-imported-symver"] = true,
+            ["--ctf-variables"] = true,
+            ["--no-warnings"] = true,
+            ["--require-defined"] = true,
+            ["--no-map-whole-files"] = true,
+            ["--exclude-modules-for-implib"] = true,
+            ["--no-ctf-variables"] = true,
+            ["--eh-frame-hdr"] = true,
+            ["--major-image-version"] = true,
+            ["--disable-runtime-pseudo-reloc"] = true,
+            ["--section-alignment"] = true,
+            ["-o"] = true,
+            ["--discard-sframe"] = true,
+            ["--print-gc-sections"] = true,
+            ["--push-state"] = true,
+            ["--oformat"] = true,
+            ["--architecture"] = true,
+            ["--exclude-all-symbols"] = true,
+            ["--warn-textrel"] = true,
+            ["--warn-multiple-gp"] = true,
+            ["--gpsize"] = true,
+            ["--allow-shlib-undefined"] = true,
+            ["--no-copy-dt-needed-entries"] = true,
+            ["--section-ordering-file"] = true,
+            ["--enable-extra-pe-debug"] = true,
+            ["--undefined"] = true,
+            ["-debug"] = true,
+            ["--enable-extra-pep-debug"] = true,
+            ["-z"] = true,
+            ["-Ttext"] = true,
+            ["-qmagic"] = true,
+            ["--no-fatal-warnings"] = true,
+            ["--gnu-tls-tag"] = true,
+            ["--pic-executable"] = true,
+            ["--disable-stdcall-fixup"] = true,
+            ["--no-demangle"] = true,
+            ["-T"] = true,
+            ["-rpath"] = true,
+            ["-assert"] = true,
+            ["--remap-inputs"] = true,
+            ["-no-pie"] = true,
+            ["-c"] = true,
+            ["--copy-dt-needed-entries"] = true,
+            ["-nostdlib"] = true,
+            ["--ld-generated-unwind-info"] = true,
+            ["--no-warn-mismatch"] = true,
+            ["--warn-rwx-segments"] = true,
+            ["--output-def"] = true,
+            ["--enable-new-dtags"] = true,
+            ["-a"] = true,
+            ["--dynamic-list"] = true,
+            ["--disable-new-dtags"] = true,
+            ["--disable-auto-image-base"] = true,
+            ["--warn-execstack"] = true,
+            ["-Bsymbolic-functions"] = true,
+            ["-Trodata-segment"] = true,
+            ["--map-whole-files"] = true,
+            ["--export-dynamic-symbol"] = true,
+            ["-dp"] = true,
+            ["--add-stdcall-alias"] = true,
+            ["--error-handling-script"] = true,
+            ["--print-map-locals"] = true,
+            ["-Map"] = true,
+            ["--version"] = true,
+            ["-Bshareable"] = true,
+            ["-soname"] = true,
+            ["-u"] = true,
+            ["--entry"] = true,
+            ["--no-gnu2-tls-tag"] = true,
+            ["--kill-at"] = true,
+            ["--disable-reloc-section"] = true,
+            ["--minor-image-version"] = true
+        }
+    },
+    ["detect.sdks.find_vcpkgdir"] = "/home/gear/.local/share/vcpkg",
+    find_program_gcc_arch_x86_64_plat_linux_checktoolcc = {
+        gcc = "/usr/bin/gcc"
+    },
+    ["lib.detect.has_flags"] = {
+        ["linux_x86_64_/usr/bin/gcc__cc_cxflags_-m64_-Wno-gnu-line-marker -Werror"] = true,
+        ["linux_x86_64_/usr/bin/gcc__cc__-m64_-fPIC"] = true,
+        ["linux_x86_64_/usr/bin/g++__ld__-m64 -m64_-fPIC"] = true
+    },
+    find_program_gcc_arch_x86_64_plat_linux_checktoolld = {
+        ["g++"] = "/usr/bin/g++"
+    },
+    find_program_fetch_package_xmake = {
+        autotools = false,
+        m4 = false,
+        python2 = false,
+        ninja = false,
+        autoconf = false,
+        python = false,
+        cmake = false,
+        automake = false,
+        ["pkg-config"] = false,
+        python3 = false,
+        meson = false,
+        libtool = false
+    },
     find_package_linux_x86_64_fetch_package_system = {
-        taglib_563cb37ef02344fba781c476e37e0907_release_external = {
-            shared = true,
-            sysincludedirs = {
-                "/usr/include/taglib"
-            },
+        pcre2_133d5df0c0d44518a673eb5d59f58970_release_external = {
+            version = "10.49",
             libfiles = {
-                "/usr/lib/libtag.so"
+                "/usr/lib/libpcre2-16.a",
+                "/usr/lib/libpcre2-16.so",
+                "/usr/lib/libpcre2-32.a",
+                "/usr/lib/libpcre2-32.so",
+                "/usr/lib/libpcre2-8.a",
+                "/usr/lib/libpcre2-8.so",
+                "/usr/lib/libpcre2-posix.a",
+                "/usr/lib/libpcre2-posix.so"
             },
-            links = {
-                "tag"
-            },
-            defines = {
-                "WITH_GZFILEOP"
-            },
-            version = "2.3.2"
-        },
-        tbb_37e13627c69c47f6aef6aeef2774302b_release_external = {
-            libfiles = {
-                "/usr/lib/libtbb.so"
-            },
-            links = {
-                "tbb"
-            },
-            shared = true,
-            version = "2023.2.0"
-        },
-        ["apt::libvips_3c20ee74d99746cbbb151d65f1626505_release_external"] = false,
-        ["pkgconfig::gobject-2.0_14531cd7e2bf468e82215f68482054e1_release_external"] = {
             static = true,
-            cxflags = {
-                "-pthread"
-            },
-            libfiles = {
-                "/usr/lib/libgobject-2.0.a",
-                "/usr/lib/libglib-2.0.a"
+            shared = true,
+            defines = {
+                "PCRE2_CODE_UNIT_WIDTH=8"
             },
             links = {
-                "gobject-2.0",
-                "glib-2.0"
-            },
-            sysincludedirs = {
-                "/usr/include/glib-2.0",
-                "/usr/lib/glib-2.0/include",
-                "/usr/include/sysprof-6"
-            },
-            version = "2.90.1"
+                "pcre2-8"
+            }
         },
         ["pacman::libvips_3c20ee74d99746cbbb151d65f1626505_release_external"] = {
-            shared = true,
             sysincludedirs = {
                 "/usr/include/webp",
                 "/usr/include/librsvg-2.0",
@@ -72,6 +340,7 @@
                 "/usr/include/libraw",
                 "/usr/include/openjpeg-2.5"
             },
+            version = "8.18.7",
             libfiles = {
                 "/usr/lib/libvips-cpp.so",
                 "/usr/lib/libvips.so",
@@ -81,248 +350,134 @@
                 "/usr/lib/vips-modules-8.18/vips-openslide.so",
                 "/usr/lib/vips-modules-8.18/vips-poppler.so"
             },
+            shared = true,
             links = {
                 "vips-cpp",
                 "vips",
                 "gio-2.0",
                 "gobject-2.0",
                 "glib-2.0"
+            }
+        },
+        taglib_563cb37ef02344fba781c476e37e0907_release_external = {
+            sysincludedirs = {
+                "/usr/include/taglib"
             },
-            version = "8.18.7"
-        },
-        ["pacman::utf8cpp_bd70fc69337e412c8e615dbc7d8a417f_release_external"] = {
-            version = "4.2.1"
-        },
-        ["apt::libutfcpp-dev_bd70fc69337e412c8e615dbc7d8a417f_release_external"] = false,
-        libelf_0f12e7e99580494996fdede6d7e1fb9f_release_external = {
-            static = true,
+            version = "2.3.2",
             libfiles = {
-                "/usr/lib/libelf.a"
+                "/usr/lib/libtag.so"
             },
-            links = {
-                "elf"
-            },
+            shared = true,
             defines = {
                 "WITH_GZFILEOP"
             },
-            version = "0.197"
-        },
-        ["pacman::libffi_46686cf534074f4ebf90e4ab1f9662dd_release_external"] = {
-            libfiles = {
-                "/usr/lib/libffi.so"
-            },
             links = {
-                "ffi"
-            },
-            shared = true,
-            version = "3.8.0"
+                "tag"
+            }
         },
-        pcre2_133d5df0c0d44518a673eb5d59f58970_release_external = {
-            shared = true,
+        ["glib_19890b1935064ee48938a30475bda1a4_release_2.78.1_external"] = false,
+        libelf_0f12e7e99580494996fdede6d7e1fb9f_release_external = {
+            version = "0.197",
+            libfiles = {
+                "/usr/lib/libelf.a"
+            },
             static = true,
-            libfiles = {
-                "/usr/lib/libpcre2-16.a",
-                "/usr/lib/libpcre2-16.so",
-                "/usr/lib/libpcre2-32.a",
-                "/usr/lib/libpcre2-32.so",
-                "/usr/lib/libpcre2-8.a",
-                "/usr/lib/libpcre2-8.so",
-                "/usr/lib/libpcre2-posix.a",
-                "/usr/lib/libpcre2-posix.so"
-            },
-            links = {
-                "pcre2-8"
-            },
             defines = {
-                "PCRE2_CODE_UNIT_WIDTH=8"
-            },
-            version = "10.49"
-        },
-        ["pkgconfig::glib-2.0_14531cd7e2bf468e82215f68482054e1_release_external"] = {
-            static = true,
-            cxflags = {
-                "-pthread"
-            },
-            libfiles = {
-                "/usr/lib/libglib-2.0.a"
+                "WITH_GZFILEOP"
             },
             links = {
-                "glib-2.0"
-            },
-            sysincludedirs = {
-                "/usr/include/glib-2.0",
-                "/usr/lib/glib-2.0/include",
-                "/usr/include/sysprof-6"
-            },
-            version = "2.90.1"
+                "elf"
+            }
         },
-        ["openssl_6c51ab6278e2479b883dffafac69fdaf_release_>=1.1.1-a_external"] = {
-            libfiles = {
-                "/usr/lib/libssl.so",
-                "/usr/lib/libcrypto.so"
+        expat_6f1664b549444332b95f4cca1865e023_release_external = {
+            shared = true,
+            links = {
+                "expat"
             },
+            version = "2.10.0",
+            libfiles = {
+                "/usr/lib/libexpat.so"
+            }
+        },
+        ["apt::libvips_3c20ee74d99746cbbb151d65f1626505_release_external"] = false,
+        ["pkgconfig::gobject-2.0_19890b1935064ee48938a30475bda1a4_release_2.78.1_external"] = false,
+        openssl_5b9380b6eb8b4d008573a15220db342c_release_external = {
+            shared = true,
             links = {
                 "ssl",
                 "crypto"
             },
-            shared = true,
-            version = "4.1.0"
+            version = "4.1.0",
+            libfiles = {
+                "/usr/lib/libssl.so",
+                "/usr/lib/libcrypto.so"
+            }
         },
+        ["openssl_6c51ab6278e2479b883dffafac69fdaf_release_>=1.1.1-a_external"] = {
+            shared = true,
+            links = {
+                "ssl",
+                "crypto"
+            },
+            version = "4.1.0",
+            libfiles = {
+                "/usr/lib/libssl.so",
+                "/usr/lib/libcrypto.so"
+            }
+        },
+        ["pacman::libffi_46686cf534074f4ebf90e4ab1f9662dd_release_external"] = {
+            shared = true,
+            libfiles = {
+                "/usr/lib/libffi.so"
+            },
+            version = "3.8.0",
+            links = {
+                "ffi"
+            }
+        },
+        ["pacman::curl_12703feeea7545d3aa08302ce757c147_release_external"] = {
+            shared = true,
+            libfiles = {
+                "/usr/lib/libcurl.so"
+            },
+            version = "8.23.0",
+            links = {
+                "curl"
+            }
+        },
+        ["apt::libffi-dev_46686cf534074f4ebf90e4ab1f9662dd_release_external"] = false,
+        ["apt::libutfcpp-dev_bd70fc69337e412c8e615dbc7d8a417f_release_external"] = false,
+        ["pkgconfig::gthread-2.0_19890b1935064ee48938a30475bda1a4_release_2.78.1_external"] = false,
+        ["pkgconfig::gio-2.0_19890b1935064ee48938a30475bda1a4_release_2.78.1_external"] = false,
+        ["pacman::utf8cpp_bd70fc69337e412c8e615dbc7d8a417f_release_external"] = {
+            version = "4.2.1"
+        },
+        ["pkgconfig::glib-2.0_19890b1935064ee48938a30475bda1a4_release_2.78.1_external"] = false,
         ["ca-certificates_e9ba281ae183402a80dc072d4d571c20_release_external"] = {
             version = "20240618"
-        },
-        ["pkgconfig::gio-2.0_14531cd7e2bf468e82215f68482054e1_release_external"] = {
-            version = "2.90.1",
-            static = true,
-            defines = {
-                "WITH_GZFILEOP"
-            },
-            libfiles = {
-                "/usr/lib/libgio-2.0.a",
-                "/usr/lib/libgobject-2.0.a",
-                "/usr/lib/libglib-2.0.a"
-            },
-            links = {
-                "gio-2.0",
-                "gobject-2.0",
-                "glib-2.0",
-                "gobject-2.0",
-                "glib-2.0",
-                "gthread-2.0",
-                "glib-2.0",
-                "gmodule-2.0",
-                "glib-2.0",
-                "glib-2.0"
-            },
-            sysincludedirs = {
-                "/usr/include/glib-2.0",
-                "/usr/lib/glib-2.0/include",
-                "/usr/include/libmount",
-                "/usr/include/blkid",
-                "/usr/include/sysprof-6"
-            },
-            cxflags = {
-                "-pthread"
-            }
-        },
-        ["pkgconfig::gthread-2.0_14531cd7e2bf468e82215f68482054e1_release_external"] = {
-            cxflags = {
-                "-pthread"
-            },
-            sysincludedirs = {
-                "/usr/include/glib-2.0",
-                "/usr/lib/glib-2.0/include",
-                "/usr/include/sysprof-6"
-            },
-            static = true,
-            shflags = {
-                "-pthread"
-            },
-            libfiles = {
-                "/usr/lib/libgthread-2.0.a",
-                "/usr/lib/libglib-2.0.a"
-            },
-            links = {
-                "gthread-2.0",
-                "glib-2.0"
-            },
-            version = "2.90.1",
-            ldflags = {
-                "-pthread"
-            }
         },
         ["system::z_b366a6c2b58141b281aa20006b7783ab_release"] = {
             links = "z"
         },
-        expat_6f1664b549444332b95f4cca1865e023_release_external = {
-            libfiles = {
-                "/usr/lib/libexpat.so"
-            },
-            links = {
-                "expat"
-            },
-            shared = true,
-            version = "2.10.0"
-        },
-        ["pkgconfig::gmodule-2.0_14531cd7e2bf468e82215f68482054e1_release_external"] = {
-            cxflags = {
-                "-pthread"
-            },
-            sysincludedirs = {
-                "/usr/include/glib-2.0",
-                "/usr/lib/glib-2.0/include",
-                "/usr/include/sysprof-6"
-            },
-            static = true,
-            shflags = {
-                "-Wl,--export-dynamic",
-                "-pthread"
-            },
-            libfiles = {
-                "/usr/lib/libgmodule-2.0.a",
-                "/usr/lib/libglib-2.0.a"
-            },
-            links = {
-                "gmodule-2.0",
-                "glib-2.0"
-            },
-            version = "2.90.1",
-            ldflags = {
-                "-Wl,--export-dynamic",
-                "-pthread"
-            }
-        },
-        ["apt::libffi-dev_46686cf534074f4ebf90e4ab1f9662dd_release_external"] = false
-    },
-    find_program_gcc_arch_x86_64_plat_linux_checktoolcc = {
-        gcc = "/usr/bin/gcc"
-    },
-    ["detect.sdks.find_ascend"] = {
-        ascend = false
-    },
-    find_program_gcc_arch_x86_64_plat_linux_checktoolld = {
-        ["g++"] = "/usr/bin/g++"
+        ["apt::libglib2.0-dev_19890b1935064ee48938a30475bda1a4_release_2.78.1_external"] = false,
+        ["pkgconfig::gmodule-2.0_19890b1935064ee48938a30475bda1a4_release_2.78.1_external"] = false,
+        ["pacman::glib2_19890b1935064ee48938a30475bda1a4_release_2.78.1_external"] = false
     },
     find_programver_fetch_package_system = {
-        ["/usr/bin/ninja"] = "1.13.2",
-        ["/usr/bin/meson"] = "1.12.1",
-        ["/usr/bin/libtool"] = "2.6.2",
-        ["/usr/bin/autoconf"] = "2.73",
-        ["/usr/bin/pkg-config"] = "3.0.10",
         ["/usr/bin/python"] = "3.14.10",
-        ["/usr/bin/automake"] = "1.20",
         ["/usr/bin/cmake"] = "4.5.0",
+        ["/usr/bin/autoconf"] = "2.73",
         ["/usr/bin/m4"] = "1.4.21",
-        ["/usr/bin/python3"] = "3.14.10"
-    },
-    find_program = {
-        tar = "/usr/bin/tar",
-        dotnet = "/usr/bin/dotnet",
-        ["/usr/bin/g++"] = "/usr/bin/g++",
-        pacman = "/usr/bin/pacman",
-        gcc = "/usr/bin/gcc",
-        nim = false,
-        zig = false,
-        ["pkg-config"] = "/usr/bin/pkg-config",
-        gzip = "/usr/bin/gzip",
-        dpkg = "/usr/bin/dpkg",
-        git = "/usr/bin/git",
-        emerge = false,
-        brew = false,
-        vcpkg = "/usr/bin/vcpkg",
-        ["/usr/bin/gcc"] = "/usr/bin/gcc"
-    },
-    ["detect.sdks.find_vcpkgdir"] = "/home/gear/.local/share/vcpkg",
-    ["lib.detect.has_flags"] = {
-        ["linux_x86_64_/usr/bin/gcc__cc_cxflags_-m64_-Wno-gnu-line-marker -Werror"] = true,
-        ["linux_x86_64_/usr/bin/gcc__cc__-m64_-fPIC"] = true,
-        ["linux_x86_64_/usr/bin/g++__ld__-m64 -m64_-fPIC"] = true
+        ["/usr/bin/meson"] = "1.12.1",
+        ["/usr/bin/python3"] = "3.14.10",
+        ["/usr/bin/pkg-config"] = "3.0.10",
+        ["/usr/bin/automake"] = "1.20",
+        ["/usr/bin/ninja"] = "1.13.2",
+        ["/usr/bin/libtool"] = "2.6.2"
     },
     ["detect.sdks.find_dotnet"] = {
         dotnet = {
             sdkver = "10.0.114",
-            sdkdir = "/usr/share/dotnet/sdk/10.0.114",
-            bindir = "/usr/bin",
             sdks = {
                 {
                     version = "8.0.133",
@@ -339,370 +494,101 @@
             },
             runtimes = {
                 {
-                    name = "Microsoft.NETCore.App",
-                    version = "8.0.33"
+                    version = "8.0.33",
+                    name = "Microsoft.NETCore.App"
                 },
                 {
-                    name = "Microsoft.NETCore.App",
-                    version = "9.0.22"
+                    version = "9.0.22",
+                    name = "Microsoft.NETCore.App"
                 },
                 {
-                    name = "Microsoft.NETCore.App",
-                    version = "10.0.14"
+                    version = "10.0.14",
+                    name = "Microsoft.NETCore.App"
                 }
             },
-            version = "10.0.114"
+            bindir = "/usr/bin",
+            version = "10.0.114",
+            sdkdir = "/usr/share/dotnet/sdk/10.0.114"
         }
-    },
-    find_program_fetch_package_xmake = {
-        automake = false,
-        meson = false,
-        python3 = false,
-        python = false,
-        ["pkg-config"] = false,
-        autotools = false,
-        autoconf = false,
-        cmake = false,
-        ninja = false,
-        m4 = false,
-        python2 = false,
-        libtool = false
-    },
-    ["core.tools.gcc.has_ldflags"] = {
-        ["/usr/bin/g++_"] = {
-            ["--ctf-variables"] = true,
-            ["--large-address-aware"] = true,
-            ["--warn-rwx-segments"] = true,
-            ["--no-gnu2-tls-tag"] = true,
-            ["-Tbss"] = true,
-            ["-dT"] = true,
-            ["-static"] = true,
-            ["--library"] = true,
-            ["--no-whole-archive"] = true,
-            ["--no-warn-execstack"] = true,
-            ["--emit-relocs"] = true,
-            ["--disable-auto-image-base"] = true,
-            ["--link-mapless"] = true,
-            ["--no-accept-unknown-input-arch"] = true,
-            ["--gnu2-tls-tag"] = true,
-            ["-flto"] = true,
-            ["-O"] = true,
-            ["--retain-symbols-file"] = true,
-            ["--verbose"] = true,
-            ["--error-handling-script"] = true,
-            ["--oformat"] = true,
-            ["--default-symver"] = true,
-            ["-Ur"] = true,
-            ["-Bshareable"] = true,
-            ["--library-path"] = true,
-            ["--accept-unknown-input-arch"] = true,
-            ["--no-strip-discarded"] = true,
-            ["--ld-generated-unwind-info"] = true,
-            ["-P"] = true,
-            ["--major-os-version"] = true,
-            ["-y"] = true,
-            ["--default-script"] = true,
-            ["--whole-archive"] = true,
-            ["--split-by-reloc"] = true,
-            ["--no-keep-memory"] = true,
-            ["-A"] = true,
-            ["--trace"] = true,
-            ["-plugin-opt"] = true,
-            ["--print-memory-usage"] = true,
-            ["--major-image-version"] = true,
-            ["--gc-keep-exported"] = true,
-            ["--no-gnu-tls-tag"] = true,
-            ["--enable-linker-version"] = true,
-            ["--export-dynamic-symbol"] = true,
-            ["--pic-executable"] = true,
-            ["--dependency-file"] = true,
-            ["--error-unresolved-symbols"] = true,
-            ["-a"] = true,
-            ["--version-exports-section"] = true,
-            ["--undefined-version"] = true,
-            ["--no-demangle"] = true,
-            ["--disable-long-section-names"] = true,
-            ["--relocatable"] = true,
-            ["--disable-multiple-abs-defs"] = true,
-            ["--relax"] = true,
-            ["--no-warn-search-mismatch"] = true,
-            ["--reduce-memory-overheads"] = true,
-            ["--cref"] = true,
-            ["--enable-long-section-names"] = true,
-            ["-fini"] = true,
-            ["--wrap"] = true,
-            ["--filter"] = true,
-            ["--task-link"] = true,
-            ["--error-execstack"] = true,
-            ["--target-help"] = true,
-            ["--no-omagic"] = true,
-            ["--mri-script"] = true,
-            ["--default-imported-symver"] = true,
-            ["-Map"] = true,
-            ["--version-script"] = true,
-            ["-o"] = true,
-            ["--warn-execstack"] = true,
-            ["--export-dynamic"] = true,
-            ["-nostdlib"] = true,
-            ["--dll"] = true,
-            ["--sort-section"] = true,
-            ["--enable-new-dtags"] = true,
-            ["-Trodata-segment"] = true,
-            ["--no-define-common"] = true,
-            ["--no-error-rwx-segments"] = true,
-            ["--exclude-modules-for-implib"] = true,
-            ["-Tdata"] = true,
-            ["--no-dynamic-linker"] = true,
-            ["--strip-debug"] = true,
-            ["--traditional-format"] = true,
-            ["--trace-symbol"] = true,
-            ["--no-check-sections"] = true,
-            ["--section-ordering-file"] = true,
-            ["--print-map-discarded"] = true,
-            ["--version"] = true,
-            ["--defsym"] = true,
-            ["--disable-reloc-section"] = true,
-            ["-m"] = true,
-            ["--enable-reloc-section"] = true,
-            ["--no-as-needed"] = true,
-            ["--no-ld-generated-unwind-info"] = true,
-            ["--start-group"] = true,
-            ["--orphan-handling"] = true,
-            ["--script"] = true,
-            ["--just-symbols"] = true,
-            ["--force-group-allocation"] = true,
-            ["-rpath"] = true,
-            ["--warn-duplicate-exports"] = true,
-            ["--no-error-execstack"] = true,
-            ["--print-gc-sections"] = true,
-            ["-Tldata-segment"] = true,
-            ["-l"] = true,
-            ["--warn-multiple-gp"] = true,
-            ["--force-exe-suffix"] = true,
-            ["--error-rwx-segments"] = true,
-            ["-F"] = true,
-            ["-Bno-symbolic"] = true,
-            ["--exclude-libs"] = true,
-            ["--file-alignment"] = true,
-            ["--disable-auto-import"] = true,
-            ["--no-gc-sections"] = true,
-            ["--section-alignment"] = true,
-            ["-EB"] = true,
-            ["-c"] = true,
-            ["--disable-stdcall-fixup"] = true,
-            ["--no-map-whole-files"] = true,
-            ["-init"] = true,
-            ["--dynamic-list-cpp-new"] = true,
-            ["--no-ctf-variables"] = true,
-            ["-V"] = true,
-            ["--rosegment"] = true,
-            ["--exclude-all-symbols"] = true,
-            ["--end-lib"] = true,
-            ["-rpath-link"] = true,
-            ["-G"] = true,
-            ["-EL"] = true,
-            ["--pop-state"] = true,
-            ["--no-rosegment"] = true,
-            ["-b"] = true,
-            ["--enable-runtime-pseudo-reloc"] = true,
-            ["--stats"] = true,
-            ["-dp"] = true,
-            ["--no-warn-rwx-segments"] = true,
-            ["--stack"] = true,
-            ["-plugin-save-temps"] = true,
-            ["--minor-os-version"] = true,
-            ["--kill-at"] = true,
-            ["--print-sysroot"] = true,
-            ["--noinhibit-exec"] = true,
-            ["--demangle"] = true,
-            ["--dynamic-list"] = true,
-            ["--no-undefined-version"] = true,
-            ["-I"] = true,
-            ["--format"] = true,
-            ["--enable-stdcall-fixup"] = true,
-            ["--gpsize"] = true,
-            ["--allow-multiple-definition"] = true,
-            ["-qmagic"] = true,
-            ["--split-by-file"] = true,
-            ["--strip-discarded"] = true,
-            ["--heap"] = true,
-            ["-assert"] = true,
-            ["--no-copy-dt-needed-entries"] = true,
-            ["--exclude-symbols"] = true,
-            ["-R"] = true,
-            ["--no-stats"] = true,
-            ["-plugin"] = true,
-            ["--no-warn-mismatch"] = true,
-            ["--unique"] = true,
-            ["--no-allow-shlib-undefined"] = true,
-            ["--output"] = true,
-            ["--dynamic-list-data"] = true,
-            ["--auxiliary"] = true,
-            ["--entry"] = true,
-            ["--add-stdcall-alias"] = true,
-            ["--strip-all"] = true,
-            ["--enable-non-contiguous-regions-warnings"] = true,
-            ["--minor-image-version"] = true,
-            ["--remap-inputs"] = true,
-            ["--print-output-format"] = true,
-            ["--disable-new-dtags"] = true,
-            ["--export-all-symbols"] = true,
-            ["-Ttext"] = true,
-            ["--spare-dynamic-tags"] = true,
-            ["--warn-section-align"] = true,
-            ["--warn-common"] = true,
-            ["--no-print-map-locals"] = true,
-            ["--eh-frame-hdr"] = true,
-            ["--dynamic-list-cpp-typeinfo"] = true,
-            ["-Bgroup"] = true,
-            ["-h"] = true,
-            ["--remap-inputs-file"] = true,
-            ["--enable-auto-import"] = true,
-            ["--gnu-tls-tag"] = true,
-            ["--fatal-warnings"] = true,
-            ["--subsystem"] = true,
-            ["--discard-sframe"] = true,
-            ["--warn-once"] = true,
-            ["--disable-runtime-pseudo-reloc"] = true,
-            ["--omagic"] = true,
-            ["--disable-linker-version"] = true,
-            ["--copy-dt-needed-entries"] = true,
-            ["--print-map"] = true,
-            ["--ignore-unresolved-symbol"] = true,
-            ["--enable-auto-image-base"] = true,
-            ["-T"] = true,
-            ["--no-export-dynamic"] = true,
-            ["--no-undefined"] = true,
-            ["--as-needed"] = true,
-            ["--allow-shlib-undefined"] = true,
-            ["-Y"] = true,
-            ["--push-state"] = true,
-            ["-u"] = true,
-            ["--gc-sections"] = true,
-            ["--start-lib"] = true,
-            ["--discard-locals"] = true,
-            ["-e"] = true,
-            ["--map-whole-files"] = true,
-            ["--warn-execstack-objects"] = true,
-            ["--warn-textrel"] = true,
-            ["--check-sections"] = true,
-            ["--compat-implib"] = true,
-            ["--section-start"] = true,
-            ["--export-dynamic-symbol-list"] = true,
-            ["--undefined"] = true,
-            ["-Bsymbolic"] = true,
-            ["-debug"] = true,
-            ["--major-subsystem-version"] = true,
-            ["--help"] = true,
-            ["--no-warnings"] = true,
-            ["--no-relax"] = true,
-            ["-f"] = true,
-            ["--print-map-locals"] = true,
-            ["--enable-non-contiguous-regions"] = true,
-            ["--disable-large-address-aware"] = true,
-            ["-no-pie"] = true,
-            ["-L"] = true,
-            ["--minor-subsystem-version"] = true,
-            ["--output-def"] = true,
-            ["--out-implib"] = true,
-            ["--discard-none"] = true,
-            ["--no-eh-frame-hdr"] = true,
-            ["--enable-extra-pep-debug"] = true,
-            ["--architecture"] = true,
-            ["--support-old-code"] = true,
-            ["-Qy"] = true,
-            ["-g"] = true,
-            ["--enable-extra-pe-debug"] = true,
-            ["-soname"] = true,
-            ["--no-print-gc-sections"] = true,
-            ["-Ttext-segment"] = true,
-            ["-Bsymbolic-functions"] = true,
-            ["--no-print-map-discarded"] = true,
-            ["--end-group"] = true,
-            ["--nmagic"] = true,
-            ["--warn-alternate-em"] = true,
-            ["--require-defined"] = true,
-            ["--no-fatal-warnings"] = true,
-            ["--discard-all"] = true,
-            ["-z"] = true,
-            ["--warn-unresolved-symbols"] = true,
-            ["--sort-common"] = true,
-            ["--dynamic-linker"] = true,
-            ["--image-base"] = true
-        }
-    },
-    find_programver = {
-        ["/usr/bin/dotnet"] = "10.0.114"
     },
     find_program_fetch_package_system = {
-        ["pacman::automake"] = false,
-        automake = "/usr/bin/automake",
-        meson = "/usr/bin/meson",
-        ["apt::autoconf"] = false,
-        autoconf = "/usr/bin/autoconf",
-        cmake = "/usr/bin/cmake",
-        ninja = "/usr/bin/ninja",
-        autotools = false,
-        libtool = "/usr/bin/libtool",
-        ["pacman::m4"] = false,
-        ["apt::libtool"] = false,
-        python3 = "/usr/bin/python3",
-        python = "/usr/bin/python",
-        ["apt::m4"] = false,
-        ["pacman::libtool"] = false,
-        ["apt::automake"] = false,
         m4 = "/usr/bin/m4",
-        ["pkg-config"] = "/usr/bin/pkg-config"
+        ninja = "/usr/bin/ninja",
+        python = "/usr/bin/python",
+        ["apt::autoconf"] = false,
+        ["pacman::automake"] = false,
+        ["apt::m4"] = false,
+        ["apt::libtool"] = false,
+        ["pacman::m4"] = false,
+        libtool = "/usr/bin/libtool",
+        autoconf = "/usr/bin/autoconf",
+        meson = "/usr/bin/meson",
+        ["pkg-config"] = "/usr/bin/pkg-config",
+        automake = "/usr/bin/automake",
+        python3 = "/usr/bin/python3",
+        ["pacman::libtool"] = false,
+        cmake = "/usr/bin/cmake",
+        ["apt::automake"] = false
     },
-    find_program_gcc_arch_x86_64_plat_linux_checktoolcxx = {
-        ["g++"] = "/usr/bin/g++"
-    },
-    ["core.tools.gcc.has_cflags"] = {
-        ["/usr/bin/gcc_"] = {
-            ["-dumpspecs"] = true,
-            ["-S"] = true,
-            ["-print-libgcc-file-name"] = true,
-            ["-print-multi-os-directory"] = true,
-            ["-v"] = true,
-            ["--target-help"] = true,
-            ["-x"] = true,
-            ["-no-canonical-prefixes"] = true,
-            ["-E"] = true,
-            ["-pie"] = true,
-            ["-Xpreprocessor"] = true,
-            ["-B"] = true,
-            ["--help"] = true,
-            ["-dumpversion"] = true,
-            ["-print-search-dirs"] = true,
-            ["-print-multiarch"] = true,
-            ["-print-sysroot"] = true,
-            ["--param"] = true,
-            ["-c"] = true,
-            ["--version"] = true,
-            ["-print-multi-directory"] = true,
-            ["-shared"] = true,
-            ["-print-sysroot-headers-suffix"] = true,
-            ["-time"] = true,
-            ["-pipe"] = true,
-            ["-dumpmachine"] = true,
-            ["-save-temps"] = true,
-            ["-Xlinker"] = true,
-            ["-pass-exit-codes"] = true,
-            ["-Xassembler"] = true,
-            ["-print-multi-lib"] = true,
-            ["-o"] = true
-        }
+    find_program = {
+        gzip = "/usr/bin/gzip",
+        pacman = "/usr/bin/pacman",
+        emerge = false,
+        brew = false,
+        gcc = "/usr/bin/gcc",
+        dotnet = "/usr/bin/dotnet",
+        ["pkg-config"] = "/usr/bin/pkg-config",
+        git = "/usr/bin/git",
+        nim = false,
+        ["/usr/bin/gcc"] = "/usr/bin/gcc",
+        ["/usr/bin/g++"] = "/usr/bin/g++",
+        zig = false,
+        tar = "/usr/bin/tar",
+        vcpkg = "/usr/bin/vcpkg",
+        dpkg = "/usr/bin/dpkg"
     },
     find_package_linux_x86_64_fetch_package_xmake = {
-        ["xmake::utfcpp_bd70fc69337e412c8e615dbc7d8a417f_release_v5.0.0_external"] = false,
-        ["xmake::libiconv_6ea6a4b5427c4fd1bd0e88188c0855d8_release_1.18_external"] = false,
-        ["xmake::libvips_3c20ee74d99746cbbb151d65f1626505_release_v8.18.7_external"] = false,
-        ["xmake::taglib_563cb37ef02344fba781c476e37e0907_release_v2.3.2_external"] = false,
+        ["xmake::cpr_d6728a2a86d14023847f8b06254fe3bf_release_1.14.2_external"] = {
+            sysincludedirs = {
+                "/home/gear/.xmake/packages/c/cpr/1.14.2/d6728a2a86d14023847f8b06254fe3bf/include"
+            },
+            linkdirs = {
+                "/home/gear/.xmake/packages/c/cpr/1.14.2/d6728a2a86d14023847f8b06254fe3bf/lib"
+            },
+            version = "1.14.2",
+            libfiles = {
+                "/home/gear/.xmake/packages/c/cpr/1.14.2/d6728a2a86d14023847f8b06254fe3bf/lib/libcpr.a"
+            },
+            static = true,
+            license = "MIT",
+            syslinks = "pthread",
+            links = {
+                "cpr"
+            }
+        },
         ["xmake::pcre2_133d5df0c0d44518a673eb5d59f58970_release_10.47_external"] = false,
-        ["xmake::openssl_6c51ab6278e2479b883dffafac69fdaf_release_1.1.1-w_external"] = false,
-        ["xmake::libffi_46686cf534074f4ebf90e4ab1f9662dd_release_3.4.8_external"] = false,
         ["xmake::ca-certificates_e9ba281ae183402a80dc072d4d571c20_release_20250131_external"] = false,
-        ["xmake::libelf_0f12e7e99580494996fdede6d7e1fb9f_release_0.8.13_external"] = false,
+        ["xmake::openssl_6c51ab6278e2479b883dffafac69fdaf_release_1.1.1-w_external"] = false,
+        ["xmake::libiconv_6ea6a4b5427c4fd1bd0e88188c0855d8_release_1.18_external"] = false,
+        ["xmake::utfcpp_bd70fc69337e412c8e615dbc7d8a417f_release_v5.0.0_external"] = false,
+        ["xmake::slint_source_4e0143c97b65425b855ad5fd03038b6a_release_v1.18.0_external"] = {
+            sysincludedirs = {
+                "/home/gear/Programming/CPP/OpenPlayer_Slint/build/.packages/s/slint_source/v1.18.0/4e0143c97b65425b855ad5fd03038b6a/include"
+            },
+            linkdirs = {
+                "/home/gear/Programming/CPP/OpenPlayer_Slint/build/.packages/s/slint_source/v1.18.0/4e0143c97b65425b855ad5fd03038b6a/lib"
+            },
+            version = "v1.18.0",
+            libfiles = {
+                "/home/gear/Programming/CPP/OpenPlayer_Slint/build/.packages/s/slint_source/v1.18.0/4e0143c97b65425b855ad5fd03038b6a/lib/libslint_cpp.a"
+            },
+            static = true,
+            links = {
+                "slint_cpp"
+            }
+        },
+        ["xmake::taglib_563cb37ef02344fba781c476e37e0907_release_v2.3.2_external"] = false,
+        ["xmake::openssl3_5b9380b6eb8b4d008573a15220db342c_release_3.6.5_external"] = false,
         ["xmake::nlohmann_json_b36e201b1206419d94ef523b409412cf_release_v3.12.0_external"] = {
             sysincludedirs = {
                 "/home/gear/.xmake/packages/n/nlohmann_json/v3.12.0/b36e201b1206419d94ef523b409412cf/include"
@@ -710,9 +596,48 @@
             license = "MIT",
             version = "v3.12.0"
         },
-        ["xmake::glib_14531cd7e2bf468e82215f68482054e1_release_2.89.2_external"] = false,
-        ["xmake::tbb_37e13627c69c47f6aef6aeef2774302b_release_2022.1.0_external"] = false,
+        ["xmake::glib_19890b1935064ee48938a30475bda1a4_release_2.78.1_external"] = false,
+        ["xmake::libcurl_12703feeea7545d3aa08302ce757c147_release_8.21.0_external"] = false,
+        ["xmake::libvips_3c20ee74d99746cbbb151d65f1626505_release_v8.18.7_external"] = false,
         ["xmake::zlib_b366a6c2b58141b281aa20006b7783ab_release_v1.4_external"] = false,
-        ["xmake::expat_6f1664b549444332b95f4cca1865e023_release_2.10.0_external"] = false
+        ["xmake::expat_6f1664b549444332b95f4cca1865e023_release_2.10.0_external"] = false,
+        ["xmake::libelf_0f12e7e99580494996fdede6d7e1fb9f_release_0.8.13_external"] = false,
+        ["xmake::libffi_46686cf534074f4ebf90e4ab1f9662dd_release_3.4.8_external"] = false
+    },
+    ["core.tools.gcc.has_cflags"] = {
+        ["/usr/bin/gcc_"] = {
+            ["-dumpspecs"] = true,
+            ["-pass-exit-codes"] = true,
+            ["-save-temps"] = true,
+            ["-pie"] = true,
+            ["-Xpreprocessor"] = true,
+            ["-print-libgcc-file-name"] = true,
+            ["-E"] = true,
+            ["--help"] = true,
+            ["-print-multi-os-directory"] = true,
+            ["-print-sysroot"] = true,
+            ["-B"] = true,
+            ["-print-search-dirs"] = true,
+            ["-shared"] = true,
+            ["-print-multiarch"] = true,
+            ["-o"] = true,
+            ["--param"] = true,
+            ["-time"] = true,
+            ["-dumpversion"] = true,
+            ["-print-multi-lib"] = true,
+            ["--target-help"] = true,
+            ["-dumpmachine"] = true,
+            ["-print-multi-directory"] = true,
+            ["-no-canonical-prefixes"] = true,
+            ["--version"] = true,
+            ["-Xassembler"] = true,
+            ["-x"] = true,
+            ["-print-sysroot-headers-suffix"] = true,
+            ["-v"] = true,
+            ["-c"] = true,
+            ["-S"] = true,
+            ["-pipe"] = true,
+            ["-Xlinker"] = true
+        }
     }
 }

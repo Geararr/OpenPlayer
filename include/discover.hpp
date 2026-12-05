@@ -2,41 +2,36 @@
 
 #include <cpr/cpr.h>
 #include "utils.hpp"
-#include "EVENTS.h"
+#include "soundManager.hpp"
+#include "Extras.h"
 
 namespace Discover {
 
     class DiscoverManager {
     private:
         ConfigManager* configManager_ = nullptr;
-        EventManager* eventManager_ = nullptr;
+        SoundManager* soundManager_ = nullptr;
 
         std::string userApiKey;
         std::string userApiUrl;
-
-        std::mutex mtx;
-        std::condition_variable cv;
-
-        std::queue<Event> currentTasks;
 
         std::string lastSearch;
 
         static constexpr size_t TRACK_RETURN_LIMIT = 25;
 
-        ResponseData getTracks(const json& trackData, int queryOffset);
-        std::vector<std::string> getSuggestions(const json& suggestedTracks);
+        std::vector<TempTrack> tempTracks;
+
+        ResponseData getTracks(const json& trackData, int queryOffset, const std::atomic<bool>* programEnd);
 
     public:
-        void setManagers(ConfigManager* configManager, EventManager* eventManager);
+        void setManagers(ConfigManager* configManager, SoundManager* soundManager);
         void createUserApiUrl();
-        void addTask(Event event); // add event safely
-        Event getTask();
 
         static constexpr size_t getTrackReturnLimit() { return TRACK_RETURN_LIMIT; }
 
-        bool executeTask(const cpr::Url& requestUrl, bool isSuggestion, int queryOffset);
+        bool executeTask(const cpr::Url& requestUrl,int queryOffset, const std::atomic<bool>* programEnd);
+        std::vector<TempTrack>& getTempTracks();
 
-        void discoverThreadUpdate(const std::atomic<bool>* programEnd); // runs any tasks and send data back to caller
-        void END();
+        void setupEvents(const std::atomic<bool>* programEnd);
     };
 }
