@@ -539,8 +539,12 @@ export component ConfigColorBlock inherits Rectangle {
                 changed(value) => {
                     if (self.has-focus) {
                         root.property-value = ColorUtils.to-hex(wheel.selected-color);
-                        root.value-edited(root.property-value);
                     }
+                }
+
+                released(value) => {
+                    root.property-value = ColorUtils.to-hex(wheel.selected-color);
+                    root.value-edited(root.property-value);
                 }
             }
             alpha-slider := Slider {
@@ -551,8 +555,12 @@ export component ConfigColorBlock inherits Rectangle {
                 changed(value) => {
                     if (self.has-focus) {
                         root.property-value = ColorUtils.to-hex(wheel.selected-color);
-                        root.value-edited(root.property-value);
                     }
+                }
+
+                released(value) => {
+                    root.property-value = ColorUtils.to-hex(wheel.selected-color);
+                    root.value-edited(root.property-value);
                 }
             }
         }

@@ -152,9 +152,7 @@ void UiManager::setupUiEvents(SoundManager* soundManager) {
     // CONFIG STUFF
     ui->on_config_changed([this](const slint::SharedString& name, const slint::SharedString& value) {
 
-        json configCopy = this->configManager->copyConfig();
-        configCopy[std::string(name)] = std::string(value);
-        this->configManager->writeConfig(configCopy);
+        this->configManager->getConfig()[std::string(name)] = std::string(value);
 
         this->discoverManager->createUserApiUrl();
 
