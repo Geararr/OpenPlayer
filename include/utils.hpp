@@ -19,7 +19,8 @@
 #include "jsonManager.hpp"
 
 #include <filesystem>
-#include <curl/curl.h>
+
+#include <cpr/cpr.h>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -96,7 +97,7 @@ namespace Download {
 
     class TempImage {
     public:
-        TempImage(const std::string& url, int maxDimension, const std::atomic<bool>* programEnd);
+        TempImage(cpr::Session &discoverSession, int maxDimension, const std::atomic<bool>* programEnd);
         slint::Image& get();
 
     private:

@@ -15,7 +15,7 @@ export LC_ALL=C.UTF-8
 export APPIMAGE_EXTRACT_AND_RUN=1
 '''
 
-def runCmd(index):
+def run_cmd(index):
     with subprocess.Popen(
             cmds[index],
             stdout=subprocess.PIPE,
@@ -28,17 +28,17 @@ def runCmd(index):
             print(line, end="", flush=True)
 
 cmds = [
-    "xmake f -p linux -a x86_64 -m debug -y && xmake -v",
-    "xmake f -p linux -a x86_64 -m release -y && xmake -r -v",
-    "xmake f -p mingw -a x86_64 -m release -y && xmake -r -v",
-    "xmake f -p mingw -a i386 -m release -y && xmake -r -v"
+    "xmake f -p linux -a x86_64 -m debug -c -y && xmake -v",
+    "xmake f -p linux -a x86_64 -m release -c -y && xmake -r -v",
+    "xmake f -p mingw -a x86_64 -m release -c -y && xmake -r -v",
+    "xmake f -p mingw -a i386 -m release -c -y && xmake -r -v"
 ]
 
 platform = sys.argv[1]
 
 if platform == "all":
     for i in range(4):
-        runCmd(i)
+        run_cmd(i)
 else:
     if platform == "linux":
         mode = sys.argv[2]
@@ -47,10 +47,10 @@ else:
 
     if platform == "linux":
         if mode == "debug":
-            runCmd(0)
+            run_cmd(0)
         else:
-            runCmd(1)
+            run_cmd(1)
     if platform == "windows" and arch == "x64":
-        runCmd(2)
+        run_cmd(2)
     elif platform == "windows" and arch == "x86":
-        runcmd(3)
+        run_cmd(3)

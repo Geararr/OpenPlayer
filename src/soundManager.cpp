@@ -391,7 +391,7 @@ void SoundManager::soundThreadUpdate(const std::atomic<bool>* programEnd) { //, 
     std::cout << "Sound Update Thread -> Sound has completed!\n";
     // go to next song. Loops back to first song if reached end already
 
-    soundSetEvent.fireEvent(NextSound, 0, uiThreadId);
+    soundSetEvent.fireEvent(NextSound, 0, soundThreadId);
 }
 
 // Events

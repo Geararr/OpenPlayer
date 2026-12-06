@@ -452,56 +452,54 @@ slint::Color hexToColor(std::string_view hex) {
 
 // Download --------------------
 
-Download::TempImage::TempImage(const std::string &url, const int maxDimension, const std::atomic<bool>* programEnd) {
+Download::TempImage::TempImage(cpr::Session &discoverSession, const int maxDimension, const std::atomic<bool>* programEnd) {
 
     if (!programEnd->load()) {
-        if (url.empty()) {
-            image_ = CreateNoiseImage();
-        }
-        else {
-            cpr::Response response = cpr::Get(cpr::Url{url}, cpr::Timeout{std::chrono::seconds{5}},
-                cpr::ProgressCallback([programEnd](auto...) -> bool {
-                    return !programEnd->load();
-                })
-            );
-            if (!programEnd->load()) {
-                if (response.status_code != 200) {
-                    std::cout << "Failed to get file\n";
-                    image_ = CreateNoiseImage();
-                }
-                else {
-                    std::vector<uint8_t> rgba;
-                    int srcW = 0, srcH = 0;
+        cpr::ProgressCallback progressCallback([programEnd](auto...) {
+            return !programEnd->load();
+        });
 
-                    if (DecodeImageToRGBA(reinterpret_cast<const uint8_t*>(response.text.data()), response.text.size(), rgba, srcW, srcH) && srcW > 0 && srcH > 0) {
-                        int dstW = srcW;
-                        int dstH = srcH;
-                        if (srcW > maxDimension || srcH > maxDimension) {
-                            dstW = maxDimension;
-                            dstH = std::max(1, static_cast<int>(std::round(srcH * (static_cast<double>(maxDimension) / srcW))));
-                        }
-                        else {
-                            dstH = maxDimension;
-                            dstW = std::max(1, static_cast<int>(std::round(srcW * (static_cast<double>(maxDimension) / srcH))));
-                        }
+        discoverSession.SetProgressCallback(progressCallback);
 
-                        slint::SharedPixelBuffer<slint::Rgba8Pixel> pixelBuffer(dstW, dstH);
-                        if (dstW != srcW || dstH != srcH) {
-                            stbir_resize_uint8_linear(
-                                rgba.data(), srcW, srcH, 0,
-                                reinterpret_cast<uint8_t*>(pixelBuffer.begin()), dstW, dstH, 0,
-                                STBIR_RGBA
-                            );
-                        }
-                        else {
-                            std::memcpy(pixelBuffer.begin(), rgba.data(), rgba.size());
-                        }
+        cpr::Response response = discoverSession.Get();
 
-                        image_ = slint::Image(pixelBuffer);
+        if (!programEnd->load()) {
+            if (response.status_code != 200) {
+                std::cout << "Failed to get file\n";
+                image_ = CreateNoiseImage();
+            }
+            else {
+                std::vector<uint8_t> rgba;
+                int srcW = 0, srcH = 0;
+
+                if (DecodeImageToRGBA(reinterpret_cast<const uint8_t*>(response.text.data()), response.text.size(), rgba, srcW, srcH) && srcW > 0 && srcH > 0) {
+                    int dstW = srcW;
+                    int dstH = srcH;
+                    if (srcW > maxDimension || srcH > maxDimension) {
+                        dstW = maxDimension;
+                        dstH = std::max(1, static_cast<int>(std::round(srcH * (static_cast<double>(maxDimension) / srcW))));
                     }
                     else {
-                        image_ = CreateNoiseImage();
+                        dstH = maxDimension;
+                        dstW = std::max(1, static_cast<int>(std::round(srcW * (static_cast<double>(maxDimension) / srcH))));
                     }
+
+                    slint::SharedPixelBuffer<slint::Rgba8Pixel> pixelBuffer(dstW, dstH);
+                    if (dstW != srcW || dstH != srcH) {
+                        stbir_resize_uint8_linear(
+                            rgba.data(), srcW, srcH, 0,
+                            reinterpret_cast<uint8_t*>(pixelBuffer.begin()), dstW, dstH, 0,
+                            STBIR_RGBA
+                        );
+                    }
+                    else {
+                        std::memcpy(pixelBuffer.begin(), rgba.data(), rgba.size());
+                    }
+
+                    image_ = slint::Image(pixelBuffer);
+                }
+                else {
+                    image_ = CreateNoiseImage();
                 }
             }
         }

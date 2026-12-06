@@ -21,6 +21,8 @@ namespace Discover {
 
         std::vector<TempTrack> tempTracks;
 
+        std::string getBestNode();
+
         ResponseData getTracks(const json& trackData, int queryOffset, const std::atomic<bool>* programEnd);
 
     public:
@@ -29,7 +31,7 @@ namespace Discover {
 
         static constexpr size_t getTrackReturnLimit() { return TRACK_RETURN_LIMIT; }
 
-        bool executeTask(const cpr::Url& requestUrl,int queryOffset, const std::atomic<bool>* programEnd);
+        bool executeTask(cpr::Session &discoverSession, int queryOffset, const std::atomic<bool>* programEnd);
         std::vector<TempTrack>& getTempTracks();
 
         void setupEvents(const std::atomic<bool>* programEnd);
