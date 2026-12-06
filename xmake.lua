@@ -29,6 +29,7 @@ package_end()
 
 if is_plat("windows", "mingw") then
     add_requires("slint_source v1.18.0", {configs = {shared = true}})
+    add_requires("libcurl", {configs = {ssl = "winssl"}})
 elseif is_plat("linux") then
     add_requires("slint_source v1.18.0", {configs = {shared = false}})
 end
@@ -73,8 +74,14 @@ target("OpenPlayer")
         local slint_pkg = target:pkg("slint_source")
         local slint_pkg_installdir = slint_pkg:installdir()
 
+        os.rm("build/generated")
         os.mkdir("build/generated")
-        os.exec(path.join(slint_pkg_installdir, "bin", "slint-compiler") .. " include/ui/app_window.slint --format cpp --embed-resources embed-files -o build/generated/app_window.h")
+        os.execv(path.join(slint_pkg_installdir, "bin", "slint-compiler"), {
+            "include/ui/app_window.slint",
+            "--format", "cpp",
+            "--embed-resources", "embed-files",
+            "-o", "build/generated/app_window.h"
+        })
     end)
 
     if is_mode("release") then
