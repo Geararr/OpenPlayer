@@ -65,3 +65,5 @@ inline Events::Event<SearchData> searchEvent_Discover; // sent to discover
 
 inline Events::Event<std::string, int> downloadTrackEvent;
 
+inline static std::atomic<bool> programEnd(false);
+

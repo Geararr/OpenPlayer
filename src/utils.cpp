@@ -452,18 +452,12 @@ slint::Color hexToColor(std::string_view hex) {
 
 // Download --------------------
 
-Download::TempImage::TempImage(cpr::Session &discoverSession, const int maxDimension, const std::atomic<bool>* programEnd) {
+Download::TempImage::TempImage(cpr::Session &discoverSession, const int maxDimension) {
 
-    if (!programEnd->load()) {
-        cpr::ProgressCallback progressCallback([programEnd](auto...) {
-            return !programEnd->load();
-        });
-
-        discoverSession.SetProgressCallback(progressCallback);
-
+    if (!programEnd.load()) {
         cpr::Response response = discoverSession.Get();
 
-        if (!programEnd->load()) {
+        if (!programEnd.load()) {
             if (response.status_code != 200) {
                 std::cout << "Failed to get file\n";
                 image_ = CreateNoiseImage();
@@ -510,35 +504,26 @@ slint::Image& Download::TempImage::get() {
     return image_;
 }
 
-void Download::DownloadSong(const std::string &url, const std::string &playlist, const std::string &songName, const std::vector<std::string> &coverArtUrls, const std::atomic<bool> *programEnd) {
-    if (!programEnd->load()) {
-        if (url.empty()) {
-            return;
-        }
+void Download::DownloadSong(cpr::Session &discoverSession, const std::string &playlist, const std::string &songName, const std::vector<std::string> &coverArtUrls) {
+    if (!programEnd.load()) {
         downloadTrackEvent.fireEvent("", 0, uiThreadId); // started download
 
         std::filesystem::path soundPath = SoundData::getDataDir(DataType::Music) / playlist / (songName + ".mp3");
 
         std::ofstream outFile(soundPath, std::ios::binary);
-        const cpr::Response response = cpr::Download(
-            outFile,
-            cpr::Url{url},
-            cpr::ConnectTimeout{std::chrono::seconds{5}},
-            cpr::ProgressCallback([programEnd](auto...) -> bool {
-                return !programEnd->load();
-            })
-        );
-        if (programEnd->load()) {
+
+        const auto response = discoverSession.Download(outFile);
+        if (programEnd.load()) {
             outFile.close();
             return;
         }
 
         outFile.close();
 
-        if (programEnd->load() || response.status_code != 200) {
+        if (programEnd.load() || response.status_code != 200) {
             std::error_code ec;
             std::filesystem::remove(soundPath, ec);
-            if (!programEnd->load()) {
+            if (!programEnd.load()) {
                 std::cerr << "Failed to download song! -> " << response.status_code << '\n';
             }
             return;

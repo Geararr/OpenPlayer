@@ -6,15 +6,17 @@ void Discover::DiscoverManager::setManagers(ConfigManager *configManager, SoundM
 }
 
 std::string Discover::DiscoverManager::getBestNode() {
-    auto result = cpr::Get(cpr::Url{"https://api.audius.co"});
-    if (result.status_code != 200) return "https://api.audius.co";
+    cpr::Session session; // init session
+    initSession(session, "https://api.audius.co");
 
+    auto result =  session.Get();
+    if (result.status_code != 200) return "https://api.audius.co";
 
     try {
         auto json = json::parse(result.text);
-        std::vector<std::string> nodes = json["data"];
+        const std::vector<std::string> nodes = json["data"];
 
-        size_t count = std::min<size_t>(6, nodes.size());
+        const size_t count = std::min<size_t>(6, nodes.size());
         std::vector<std::future<std::pair<long, std::string>>> futures;
 
         for (size_t i = 0; i < count; ++i) {
@@ -67,9 +69,9 @@ void Discover::DiscoverManager::createUserApiUrl() {
     }
 }
 
-ResponseData Discover::DiscoverManager::getTracks(const json& trackData, const int queryOffset, const std::atomic<bool>* programEnd) {
+ResponseData Discover::DiscoverManager::getTracks(const json& trackData, const int queryOffset) {
 
-    std::chrono::time_point<std::chrono::steady_clock> start_time = std::chrono::steady_clock::now();
+    const std::chrono::time_point<std::chrono::steady_clock> start_time = std::chrono::steady_clock::now();
 
     ResponseData response{.tracks = {}, .page = 0, .hasNextPage = false};
 
@@ -96,7 +98,7 @@ ResponseData Discover::DiscoverManager::getTracks(const json& trackData, const i
     int i = 0;
     for (const auto& item : trackData) {
 
-        if (!programEnd->load()) {
+        if (!programEnd.load()) {
             AudioTrack track;
 
             if (i < TRACK_RETURN_LIMIT) {
@@ -137,15 +139,11 @@ ResponseData Discover::DiscoverManager::getTracks(const json& trackData, const i
 
     for (size_t x = 0; x < tracks.size(); ++x) {
         futures.push_back(std::async(std::launch::async, [&, x]() {
-            cpr::Session session;
-            session.SetTimeout(cpr::Timeout{2000});
-            session.SetConnectTimeout(cpr::ConnectTimeout{1000});
+            if (!programEnd.load() && !imgsToDownload[x].downloadUrl.empty()) {
+                cpr::Session session;
+                initSession(session, imgsToDownload[x].downloadUrl, programEnd);
 
-            if (!programEnd->load() && !imgsToDownload[x].downloadUrl.empty()) {
-
-                session.SetUrl(imgsToDownload[x].downloadUrl);
-
-                tracks[x].imageResult = Download::TempImage{session, 64, programEnd}.get();
+                tracks[x].imageResult = Download::TempImage{session, 64}.get();
             }
         }));
     }
@@ -168,9 +166,9 @@ std::vector<TempTrack>& Discover::DiscoverManager::getTempTracks() {
     return tempTracks;
 }
 
-bool Discover::DiscoverManager::executeTask(cpr::Session &discoverSession, const int queryOffset, const std::atomic<bool>* programEnd) { // execute a task and send responding event
+bool Discover::DiscoverManager::executeTask(cpr::Session &discoverSession, const int queryOffset) { // execute a task and send responding event
 
-    if (programEnd->load()) {
+    if (programEnd.load()) {
         return false;
     }
 
@@ -192,7 +190,7 @@ bool Discover::DiscoverManager::executeTask(cpr::Session &discoverSession, const
             const auto& requestData = data["data"];
 
             if (requestData.is_array()) {
-                searchEvent.fireEvent(getTracks(requestData, queryOffset, programEnd), uiThreadId);
+                searchEvent.fireEvent(getTracks(requestData, queryOffset), uiThreadId);
                 return true;
             }
         }
@@ -207,7 +205,7 @@ bool Discover::DiscoverManager::executeTask(cpr::Session &discoverSession, const
     return false; // request failed
 }
 
-void Discover::DiscoverManager::setupEvents(const std::atomic<bool>* programEnd) {
+void Discover::DiscoverManager::setupEvents() {
     // runs when an event needs to be executed
 
     cpr::Header headers{{"Accept", "application/json"}};
@@ -219,8 +217,8 @@ void Discover::DiscoverManager::setupEvents(const std::atomic<bool>* programEnd)
     }
     discoverSession.SetHeader(headers);
 
-    searchEvent_Discover.onEvent([this, &discoverSession, programEnd](const SearchData& searchData) {
-        if (!userApiUrl.empty() && !programEnd->load()) {
+    searchEvent_Discover.onEvent([this, &discoverSession](const SearchData& searchData) {
+        if (!userApiUrl.empty() && !programEnd.load()) {
             if (!searchData.search.empty()) {
                 const cpr::Parameters parameters{
                     {"app_name", "OpenPlayer"},
@@ -230,11 +228,12 @@ void Discover::DiscoverManager::setupEvents(const std::atomic<bool>* programEnd)
                     {"offset", std::to_string(searchData.offset * TRACK_RETURN_LIMIT)},
                 };
 
-                discoverSession.SetUrl(cpr::Url{userApiUrl + "/tracks/search"});
+                initSession(discoverSession, userApiUrl + "/tracks/search");
+
                 discoverSession.SetParameters(parameters);
 
-                if (!executeTask(discoverSession, searchData.offset, programEnd)) {
-                    if (!programEnd->load()) {
+                if (!executeTask(discoverSession, searchData.offset)) {
+                    if (!programEnd.load()) {
                         searchEvent.fireEvent({.tracks = {}, .page = 0, .hasNextPage = false}, uiThreadId);
                     }
                 }
@@ -245,12 +244,15 @@ void Discover::DiscoverManager::setupEvents(const std::atomic<bool>* programEnd)
         }
     });
 
-    downloadTrackEvent.onEvent([this, programEnd](const std::string& songId, const int playlistIndex) {
+    downloadTrackEvent.onEvent([this, &discoverSession](const std::string& songId, const int playlistIndex) {
         for (const auto&[id, name, downloadUrl, images] : tempTracks) {
             if (id == songId) {
                 std::cout << "DOWNLOADING COVER IMAGE FOR -> " << name << '\n';
                 std::string playlistName = soundManager_->getPlaylists().at(playlistIndex).filename().string();
-                Download::DownloadSong(downloadUrl, playlistName, name, images, programEnd);
+
+                initSession(discoverSession, downloadUrl);
+
+                Download::DownloadSong(discoverSession, playlistName, name, images);
             }
         }
     });

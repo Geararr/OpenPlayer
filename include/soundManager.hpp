@@ -93,7 +93,7 @@ class SoundManager {
         void setupSoundThread();
         static void static_soundEndCallback(void* pUserData, ma_sound* sound);
         void member_soundEndCallback();
-        void soundThreadUpdate(const std::atomic<bool>* programEnd);
+        void soundThreadUpdate();
 
         void setupEvents();
 

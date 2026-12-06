@@ -375,13 +375,13 @@ void SoundManager::member_soundEndCallback() {
     sync.cv.notify_one();
 }
 
-void SoundManager::soundThreadUpdate(const std::atomic<bool>* programEnd) { //, const std::function<void(const Event&)>& onEvent
+void SoundManager::soundThreadUpdate() { //, const std::function<void(const Event&)>& onEvent
     std::cout << "Sound Update Thread -> Waiting for sound to complete...\n";
 
     std::unique_lock<std::mutex> lock(sync.soundMtx);
     sync.cv.wait(lock, [this] { return sync.isFinished; });
 
-    if (programEnd->load()) {
+    if (programEnd.load()) {
         return;
     }
 

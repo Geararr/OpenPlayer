@@ -97,14 +97,14 @@ namespace Download {
 
     class TempImage {
     public:
-        TempImage(cpr::Session &discoverSession, int maxDimension, const std::atomic<bool>* programEnd);
+        TempImage(cpr::Session &discoverSession, int maxDimension);
         slint::Image& get();
 
     private:
         slint::Image image_;
     };
 
-    void DownloadSong(const std::string& url, const std::string& playlist, const std::string& songName, const std::vector<std::string>& coverArtUrls, const std::atomic<bool>* programEnd);
+    void DownloadSong(cpr::Session &discoverSession, const std::string& playlist, const std::string& songName, const std::vector<std::string>& coverArtUrls);
 }
 
 slint::SharedString colorToHex(slint::Color color);

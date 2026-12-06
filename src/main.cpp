@@ -114,10 +114,8 @@ bool CheckOpenGLSupport(int majorVersion, int minorVersion) {
 #include "jsonManager.hpp"
 #include "discover.hpp"
 
-static std::atomic<bool> programEnd(false);
-
 static void webEvents(Discover::DiscoverManager *discoverManager) {
-  discoverManager->setupEvents(&programEnd);
+  discoverManager->setupEvents();
 }
 
 static void uiEvents(UiManager *uiManager, SoundManager *soundManager) {
@@ -133,7 +131,7 @@ static void soundUpdate(SoundManager *soundManager) {
   soundManager->Init(); // initialize sound engine on sound thread
 
   while (!programEnd.load()) {
-    soundManager->soundThreadUpdate(&programEnd);
+    soundManager->soundThreadUpdate();
   }
   std::cout << "Sound thread end\n";
 }
@@ -163,6 +161,8 @@ int main(int argc, char* argv[]) {
 #else
     setenv("SLINT_BACKEND", "winit-femtovg", 1);
 #endif
+
+  curl_global_init(CURL_GLOBAL_ALL);
 
   ConfigManager configManager;
   const std::filesystem::path configPath = SoundData::getDataDir(DataType::Config) / "config/config.json";

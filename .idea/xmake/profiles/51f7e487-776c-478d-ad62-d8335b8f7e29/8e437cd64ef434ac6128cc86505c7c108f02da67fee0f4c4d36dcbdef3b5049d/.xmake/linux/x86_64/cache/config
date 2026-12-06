@@ -1,8 +1,8 @@
 {
     options = {
-        plat = "linux",
         arch = "x86_64",
-        mode = "debug"
+        mode = "debug",
+        plat = "linux"
     },
     recheck = false,
     mtimes = {
