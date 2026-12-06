@@ -29,9 +29,9 @@ def run_cmd(index):
 
 cmds = [
     "xmake f -p linux -a x86_64 -m debug -c -y && xmake -v",
-    "xmake f -p linux -a x86_64 -m release -c -y && xmake -r -v",
-    "xmake f -p mingw -a x86_64 -m release -c -y && xmake -r -v",
-    "xmake f -p mingw -a i386 -m release -c -y && xmake -r -v"
+    "xmake f -p linux -a x86_64 -m release -c -y && xmake clean && xmake -r -v",
+    "xmake f -p mingw -a x86_64 -m release -c -y && xmake clean && xmake -r -v",
+    "xmake f -p mingw -a i386 -m release -c -y && xmake clean && xmake -r -v"
 ]
 
 platform = sys.argv[1]
