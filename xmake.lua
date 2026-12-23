@@ -134,12 +134,15 @@ target("OpenPlayer")
             print("Creating Linux AppImage...")
 
             os.rm(appdir)
+            os.mkdir(path.join(appdir, "usr/bin"))
+            os.cp("assets/integrate.sh", path.join(appdir, "usr/bin/integrate.sh"))
 
             os.execv(path.absolute("linuxdeploy-x86_64.AppImage"), {
-             "--appdir", appdir,
-             "--executable", path.absolute(path.join(outdir, "OpenPlayer")),
+              "--appdir", appdir,
+              "--executable", path.absolute(path.join(outdir, "OpenPlayer")),
               "--desktop-file", "assets/OpenPlayer.desktop",
               "--icon-file", "assets/openplayer_icon.svg",
+              "--custom-apprun", "assets/AppRun",
               "--output", "appimage"
               }, {
                 envs = {

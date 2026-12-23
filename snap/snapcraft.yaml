@@ -1,0 +1,39 @@
+name: openplayer
+title: OpenPlayer
+base: core24
+version: '6.0.1'
+summary: OpenPlayer music player
+description: |
+  A lightweight C++20 and Slint-based music player.
+license: MIT # Update to match your actual license (e.g., GPL-3.0, Apache-2.0)
+contact: https://github.com
+source-code: https://github.com
+website: https://github.com
+
+grade: stable
+confinement: strict
+
+apps:
+  openplayer:
+    command: AppRun
+    environment:
+      FONTCONFIG_PATH: $SNAP/etc/fonts
+      LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$LD_LIBRARY_PATH
+    plugs:
+      - x11
+      - wayland
+      - opengl
+      - desktop
+      - desktop-legacy
+      - home
+      - removable-media
+      - network
+      - audio-playback
+
+parts:
+  openplayer-appdir:
+    plugin: dump
+    source: EXPORT/appdir
+    stage-packages:
+      - libfontconfig1
+      - fonts-dejavu-core

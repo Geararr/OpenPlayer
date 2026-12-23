@@ -1,20 +1,6 @@
 import subprocess
 import sys
 
-# TO ENTER DOCKER RUN:
-'''
-sudo docker start openplayer-release
-sudo docker exec -it -u ubuntu -w /workspace openplayer-release bash
-
-then
-
-source ~/.cargo/env
-source ~/.xmake/profile
-export LANG=C.UTF-8
-export LC_ALL=C.UTF-8
-export APPIMAGE_EXTRACT_AND_RUN=1
-'''
-
 def run_cmd(index):
     with subprocess.Popen(
             cmds[index],

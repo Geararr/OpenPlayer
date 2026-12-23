@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -u
+
+HERE="$(cd "$(dirname "$(readlink -f "${0}")")" && pwd)"
+
+if [ -n "${APPIMAGE:-}" ] && [ -x "${HERE}/usr/bin/integrate.sh" ]; then
+    "${HERE}/usr/bin/integrate.sh" || true
+fi
+
+export LD_LIBRARY_PATH="${HERE}/usr/lib:${LD_LIBRARY_PATH:-}"
+export XDG_DATA_DIRS="${HERE}/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+exec "${HERE}/usr/bin/OpenPlayer" "$@"
