@@ -10,6 +10,7 @@ APPS_DIR="$HOME/.local/share/applications"
 ICON_DIR="$HOME/.local/share/icons"
 
 if [ -f "$MARKER" ]; then
+    rm -rf "$HOME/.local/share/OpenPlayer/.integrated"
     exit 0
 fi
 
@@ -35,7 +36,7 @@ else
 fi
 
 if [ "$integrate" = true ]; then
-    desktop_src="$(find "$APPDIR" -maxdepth 2 -name '*.desktop' -print -quit || true)"
+    desktop_src="$(find "$APPDIR" -maxdepth 4 -name '*.desktop' -print -quit || true)"
     icon_src="$(find "$APPDIR" -name 'openplayer_icon.svg' -o -name 'openplayer.svg' -o -name '*.svg' 2>/dev/null | head -n 1 || true)"
 
     if [ -n "$desktop_src" ]; then

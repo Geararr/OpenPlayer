@@ -2,6 +2,7 @@
 set -u
 
 HERE="$(cd "$(dirname "$(readlink -f "${0}")")" && pwd)"
+export APPDIR="${HERE}"
 
 if [ -n "${APPIMAGE:-}" ] && [ -x "${HERE}/usr/bin/integrate.sh" ]; then
     "${HERE}/usr/bin/integrate.sh" || true

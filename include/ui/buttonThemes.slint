@@ -183,7 +183,7 @@ export component LeftInterface inherits Rectangle {
     border-width: 1px;
     border-color: Theme.border-sublte;
 
-    ScrollView {
+    scroll := ScrollView {
         width: 100%;
         height: 100%;
 
@@ -206,25 +206,31 @@ export component LeftInterface inherits Rectangle {
 
             CustomButton { // config = 0
                 text: "\u{e615} Config";
-                selected: root.current-tab == 0;
 
+                width: scroll.width - 16px;
+
+                selected: root.current-tab == 0;
                 clicked => {
                     root.set-tab(0);
                 }
             }
             CustomButton { // discover = 1
                 text: "\u{f002} Discover";
-                selected: root.current-tab == 1;
 
+                width: scroll.width - 16px;
+
+                selected: root.current-tab == 1;
                 clicked => {
                     root.set-tab(1);
                 }
             }
             ScrollableSelectionBox { // playlists/song = 2
                 button-text: "▼ Playlists";
+
+                width: scroll.width - 16px;
+
                 model: playlists;
                 selected: current-tab == 2;
-
                 select(idx, text) => {
                     root.set-tab(2);
                     root.playlist_set(idx);
